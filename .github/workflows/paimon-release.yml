@@ -1,0 +1,83 @@
+name: Paimon release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag for the release (e.g. v3.3.4)'
+        required: true
+        default: 'v3.3.4'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build installer (Professional / Full KVM)
+        shell: cmd
+        run: |
+          set TWINDESK_EDITION=full-kvm&& npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: windows/dist/*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK (full, release)
+        run: ./gradlew assembleFullRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/app/build/outputs/apk/full/release/*.apk
+          if-no-files-found: error
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: List artifacts
+        run: find artifacts -type f | sort
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Paimon ${{ github.event.inputs.tag || github.ref_name }}
+          body: |
+            Build automatique de Paimon depuis les sources de ce fork.
+
+            - Installeur Windows : edition Professional (login/UAC, deverrouillage biometrique, mesh)
+            - APK Android : variante full, signee avec la cle de debug (installation par-dessus l'ancienne version)
+          files: |
+            artifacts/windows-installer/*.exe
+            artifacts/android-apk/*.apk
+          fail_on_unmatched_files: true
