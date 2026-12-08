@@ -70,6 +70,16 @@ android {
     }
 }
 
+androidComponents {
+    // Release APK named after the app (paimon-full-release.apk) instead of app-full-release.apk; debug names stay as they are.
+    onVariants { variant ->
+        if (variant.buildType == "release") variant.outputs.forEach { out ->
+            val flavor = variant.flavorName.orEmpty()
+            out.outputFileName.set(if (flavor.isNotEmpty()) "paimon-$flavor-release.apk" else "paimon-release.apk")
+        }
+    }
+}
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

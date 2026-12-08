@@ -417,7 +417,7 @@ private fun Identity(core: Core, v: Int, logo: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Logo(logo)
         Column(Modifier.padding(start = 12.dp)) {
-            Text("TwinDesk", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = pal.text)
+            Text("Paimon", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = pal.text)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val h = core.host
                 val ph = core.peer.takeIf { h == null && it.connected }
@@ -2298,7 +2298,7 @@ private fun AboutPage(core: Core, v: Int) {
     @Suppress("UNUSED_EXPRESSION") v // redraw on every Core change (Compose skips unread parameters)
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Logo(110)
-        Text("TwinDesk", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = pal.text, modifier = Modifier.padding(top = 10.dp))
+        Text("Paimon", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = pal.text, modifier = Modifier.padding(top = 10.dp))
         Text(tr("Version {version}", "version" to BuildConfig.VERSION_NAME), color = pal.muted)
         Text(tr("Use your computer and phone together as one workspace."), color = pal.muted, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
     }
@@ -2306,11 +2306,11 @@ private fun AboutPage(core: Core, v: Int) {
     val open = { url: String -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     val u = core.updates
     if (!BuildConfig.UPDATER) MacCard(tr("Updates")) {
-        MacRow("TwinDesk", tr("Version {current}. F-Droid installs new versions.", "current" to u.current), first = true)
+        MacRow("Paimon", tr("Version {current}. F-Droid installs new versions.", "current" to u.current), first = true)
     } else MacCard(tr("Updates")) {
         @Suppress("UNUSED_EXPRESSION") v
         MacRow(
-            "TwinDesk",
+            "Paimon",
             when {
                 u.checking -> tr("Checking…")
                 u.error.isNotEmpty() -> tr("Couldn’t check: {error}", "error" to u.error)
