@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Version tag for the release (e.g. v3.3.4)'
+        description: 'Version tag for the release (e.g. v3.3.4-paimon)'
         required: true
-        default: 'v3.3.4'
+        default: 'v3.3.4-paimon'
 
 permissions:
   contents: write
@@ -20,6 +20,8 @@ jobs:
     defaults:
       run:
         working-directory: windows
+    env:
+      CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
