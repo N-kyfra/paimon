@@ -53,7 +53,7 @@ class MirrorRail(private val activity: Activity, private val surface: () -> Surf
         val rb = button("⟳") { setAuto(!auto) }
         rotateBtn = rb
         rail.addView(rb)
-        rail.addView(button("◉") { shot() }.also { it.contentDescription = tr("Screenshot (saved in Pictures › TwinDesk)") })
+        rail.addView(button("◉") { shot() }.also { it.contentDescription = tr("Screenshot (saved in Pictures › Paimon)") })
         // The handle: a short pill at the top edge; the bar opens under it.
         tab = TextView(activity).apply {
             text = "⌄"
@@ -133,7 +133,7 @@ class MirrorRail(private val activity: Activity, private val surface: () -> Surf
         }.isSuccess
         bmp.recycle()
         activity.runOnUiThread {
-            Toast.makeText(activity, if (ok) tr("Screenshot saved in Pictures › TwinDesk") else tr("Couldn’t take the screenshot"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, if (ok) tr("Screenshot saved in Pictures › Paimon") else tr("Couldn’t take the screenshot"), Toast.LENGTH_SHORT).show()
         }
     }
 

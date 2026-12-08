@@ -26,7 +26,7 @@ object QuickActions {
         Btn("ring", tr("Ring computer"), tr("Plays a sound on the computer")),
         Btn("lock", tr("Lock computer"), tr("Locks the computer’s screen")),
         Btn("disconnect", tr("Disconnect"), tr("Ends the connection")),
-        Btn("exit", tr("Exit"), tr("Closes TwinDesk until it’s opened again")),
+        Btn("exit", tr("Exit"), tr("Closes Paimon until it’s opened again")),
     )
     private val DEFAULT = listOf("clip", "disconnect", "exit")
 

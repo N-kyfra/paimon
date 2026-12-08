@@ -394,7 +394,7 @@ class Drop(core: Core) : Feature(core) {
                 val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no space")
                 cr.openOutputStream(uri)!!.use { out -> f.inputStream().use { it.copyTo(out) } }
             }.isSuccess
-            note(if (ok) tr("Saved to Download/TwinDesk") else tr("Couldn’t save {name}", "name" to info.name))
+            note(if (ok) tr("Saved to Download/Paimon") else tr("Couldn’t save {name}", "name" to info.name))
         }
     }
 }

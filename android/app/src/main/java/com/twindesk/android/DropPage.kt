@@ -93,7 +93,7 @@ fun ColumnScope.DropPage(core: Core, v: Int) {
     if (drop.unread() > 0 && MainActivity.shown) LaunchedEffect(items.size) { drop.read() }
     val members = drop.members
     if (to != "*" && members.none { it.id == to && it.online }) to = "*"
-    if (core.host == null) Note(tr("Not connected. What you send waits here and goes when TwinDesk connects to a computer."))
+    if (core.host == null) Note(tr("Not connected. What you send waits here and goes when Paimon connects to a computer."))
     Note(drop.note)
 
     Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).background(pal.card).border(1.dp, pal.line, RoundedCornerShape(18.dp))) {

@@ -125,7 +125,7 @@ class VoiceNoteActivity : Activity() {
             Toast.makeText(applicationContext, when {
                 now -> tr("Sending to {name}", "name" to name)
                 went -> tr("Waiting for {name}", "name" to name) // Waiting to send
-                else -> tr("Saved in Recordings › TwinDesk")
+                else -> tr("Saved in Recordings › Paimon")
             }, Toast.LENGTH_SHORT).show()
         }
         dialog?.dismiss()

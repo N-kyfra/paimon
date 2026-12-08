@@ -174,7 +174,7 @@ class TetherActivity : Activity() {
         if (ask == null) { core.tether.launch(); finish(); return }
         @Suppress("DEPRECATION")
         runCatching { startActivityForResult(ask, 1) }.onFailure {
-            core.tether.userStop(tr("Android didn’t let TwinDesk ask for the VPN permission"))
+            core.tether.userStop(tr("Android didn’t let Paimon ask for the VPN permission"))
             finish()
         }
     }
@@ -281,7 +281,7 @@ class TetherVpn : VpnService() {
         val line = readLine(inp)
         val parts = line.split(" ")
         if (parts.size != 2 || !java.security.MessageDigest.isEqual(parts[0].toByteArray(), Tether.hmac(token, "r$nonce").toByteArray()) || !parts[1].matches(Regex("[0-9a-f]{32}")))
-            throw Exception(tr("Something else answered on the cable, not TwinDesk on the computer"))
+            throw Exception(tr("Something else answered on the cable, not Paimon on the computer"))
         out.write("${Tether.hmac(token, "p${parts[1]}")}\n".toByteArray(Charsets.ISO_8859_1))
         out.flush()
         s.soTimeout = 0

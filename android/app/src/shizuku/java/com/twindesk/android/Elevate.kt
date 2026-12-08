@@ -58,7 +58,7 @@ object Elevate {
             State.Missing, State.Stopped -> return
             State.Ask -> {
                 if (runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)) {
-                    last = tr("Shizuku said no before: allow TwinDesk in Shizuku’s app list"); core.changed(); return
+                    last = tr("Shizuku said no before: allow Paimon in Shizuku’s app list"); core.changed(); return
                 }
                 val l = object : Shizuku.OnRequestPermissionResultListener {
                     override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {

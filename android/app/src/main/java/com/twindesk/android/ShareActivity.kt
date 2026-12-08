@@ -48,7 +48,7 @@ class ShareActivity : Activity() {
             }
         }
         if (host == null) {
-            toast(tr("Not connected. Open TwinDesk to connect to your computer."))
+            toast(tr("Not connected. Open Paimon to connect to your computer."))
             return finish()
         }
         // ReZume's "Open on computer": the link opens there now.

@@ -142,19 +142,19 @@ fun BankCard(core: Core, v: Int) {
     MacCard(tr("Banking apps")) {
         @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
         SwitchRow(
-            tr("Close TwinDesk for banking apps"),
-            if (b.devOff) tr("When a banking app opens, TwinDesk turns off USB and wireless debugging, Developer options and its Accessibility service, then closes")
-            else tr("When a banking app opens, TwinDesk turns off USB and wireless debugging and its Accessibility service, then closes"),
+            tr("Close Paimon for banking apps"),
+            if (b.devOff) tr("When a banking app opens, Paimon turns off USB and wireless debugging, Developer options and its Accessibility service, then closes")
+            else tr("When a banking app opens, Paimon turns off USB and wireless debugging and its Accessibility service, then closes"),
             b.on, first = true,
         ) { b.setOn(it) }
         if (b.on) {
             SwitchRow(tr("Turn off Developer options"), tr("Checked by most banking apps"), b.devOff) { b.setDevOff(it) }
-            if (!core.adb.canEnable) MacRow(tr("Wireless debugging required"), tr("Without it, TwinDesk closes but can’t turn debugging off")) { }
+            if (!core.adb.canEnable) MacRow(tr("Wireless debugging required"), tr("Without it, Paimon closes but can’t turn debugging off")) { }
             if (b.how.isEmpty()) MacRow(tr("Usage access"), tr("Detects when a banking app opens (or use the Accessibility service)")) {
                 TextButton(onClick = { runCatching { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text(tr("Allow"), color = pal.accent) }
             }
             if (b.last.isNotEmpty()) MacRow(tr("Last closed for"), b.last)
-            MacRow(tr("Back on"), tr("When you open TwinDesk again, what it turned off comes back on"))
+            MacRow(tr("Back on"), tr("When you open Paimon again, what it turned off comes back on"))
             MacRow(
                 tr("Banking apps"),
                 if (banks.isEmpty()) tr("None selected") else banks.take(4).joinToString(", ") { it.label } + if (banks.size > 4) tr(" and {count} more", "count" to banks.size - 4) else "",
@@ -183,7 +183,7 @@ fun NotifButtonsCard(core: Core) {
     val chosen = QuickActions.chosen(core)
     MacCard(tr("Notification buttons")) {
         Text(
-            tr("Shown on TwinDesk’s notification while connected · {count} of {max} selected", "count" to chosen.size, "max" to QuickActions.MAX),
+            tr("Shown on Paimon’s notification while connected · {count} of {max} selected", "count" to chosen.size, "max" to QuickActions.MAX),
             color = pal.muted, fontSize = 12.5.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp),
         )
         QuickActions.ALL.forEach { btn ->

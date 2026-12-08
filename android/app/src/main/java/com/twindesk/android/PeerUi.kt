@@ -131,7 +131,7 @@ fun AndroidSection(core: Core, v: Int) {
         }
     }) {
         @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
-        SwitchRow(tr("Connect with Android"), if (peer.on) tr("Discoverable by nearby phones and tablets with TwinDesk") else tr("Off: hidden from other phones"), peer.on, first = true) { peer.setOn(it) }
+        SwitchRow(tr("Connect with Android"), if (peer.on) tr("Discoverable by nearby phones and tablets with Paimon") else tr("Off: hidden from other phones"), peer.on, first = true) { peer.setOn(it) }
         if (peer.on) for (f in near) {
             val isPaired = peer.isPaired(f.id)
             val here = peer.connected && peer.peerId == f.id
@@ -150,7 +150,7 @@ fun AndroidSection(core: Core, v: Int) {
         if (peer.on) for (h in paired.filter { h -> near.none { it.id == h.id } }) {
             MacRow(h.name, tr("Paired · Not nearby")) { PButton(tr("Forget"), color = pal.muted) { peer.forget(h.id) } }
         }
-        if (peer.on && near.isEmpty() && paired.isEmpty()) MacRow(tr("Looking for phones…"), tr("Open TwinDesk on the other phone, on the same Wi-Fi network or hotspot."))
+        if (peer.on && near.isEmpty() && paired.isEmpty()) MacRow(tr("Looking for phones…"), tr("Open Paimon on the other phone, on the same Wi-Fi network or hotspot."))
     }
 }
 
@@ -175,7 +175,7 @@ fun PeerPage(core: Core, v: Int, tab: String) {
                     MacRow(label, hint, first) { PButton(button, first) { go() } }
                     first = false
                 }
-                if (peer.can("files")) row(tr("Send files"), tr("Saved in Downloads › TwinDesk on {name}", "name" to name), tr("Choose…")) { pick.launch("*/*") }
+                if (peer.can("files")) row(tr("Send files"), tr("Saved in Downloads › Paimon on {name}", "name" to name), tr("Choose…")) { pick.launch("*/*") }
                 if (peer.can("screen")) row(tr("Screen"), tr("View {name}’s screen on this phone", "name" to name), tr("View")) { PeerScreen.view(peer, ctx) }
                 if (peer.can("messages")) row(tr("Messages"), tr("Text messages on {name}", "name" to name), tr("Open")) { PeerActivity.open(ctx, "messages") }
                 if (peer.can("photos")) row(tr("Photos"), tr("{name}’s photos and videos", "name" to name), tr("Open")) { PeerActivity.open(ctx, "photos") }
@@ -192,7 +192,7 @@ fun PeerPage(core: Core, v: Int, tab: String) {
         "Screen" -> {
             PageHead(tr("Screen"), tr("View {name}’s screen on this phone.", "name" to name))
             MacCard {
-                MacRow(tr("{name}’s screen", "name" to name), if (peer.peerOs == "ios") tr("{name} starts Share Screen in TwinDesk, then you tap View.", "name" to name) else tr("{name} is asked to start sharing when you tap View.", "name" to name), true) { PButton(tr("View"), true) { PeerScreen.view(peer, ctx) } }
+                MacRow(tr("{name}’s screen", "name" to name), if (peer.peerOs == "ios") tr("{name} starts Share Screen in Paimon, then you tap View.", "name" to name) else tr("{name} is asked to start sharing when you tap View.", "name" to name), true) { PButton(tr("View"), true) { PeerScreen.view(peer, ctx) } }
                 MacRow(tr("This screen on {name}", "name" to name), tr("Android asks for confirmation before sharing this screen with {name}.", "name" to name))
             }
             if (peer.can("sound")) MacCard(tr("Playback")) {
@@ -235,22 +235,22 @@ fun PeerPage(core: Core, v: Int, tab: String) {
         }
         "Clipboard" -> {
             PageHead(tr("Clipboard"), tr("Copy on one phone and paste on the other."), peer.clipOn) { peer.setClipOn(it) }
-            Note(if (peer.clipOn) tr("On. Android allows clipboard access only while TwinDesk is open: copy, then open TwinDesk, or share the text to TwinDesk.") else tr("Off. The clipboard isn’t shared with {name}.", "name" to name))
+            Note(if (peer.clipOn) tr("On. Android allows clipboard access only while Paimon is open: copy, then open Paimon, or share the text to Paimon.") else tr("Off. The clipboard isn’t shared with {name}.", "name" to name))
         }
         "Notifications" -> {
             PageHead(tr("Notifications"), tr("See each phone’s notifications on the other."), peer.notifsOn) { peer.setNotifsOn(it) }
             Note(when {
                 !peer.notifsOn -> "Off."
                 core.notifs.hasAccess -> tr("On. Each phone’s notifications appear on the other.")
-                else -> tr("{name}’s notifications show here. Yours go there with notification access for TwinDesk (the full version).", "name" to name)
+                else -> tr("{name}’s notifications show here. Yours go there with notification access for Paimon (the full version).", "name" to name)
             })
         }
         "Files" -> {
             PageHead(tr("Files"), tr("Send files between this phone and {name}.", "name" to name))
             peer.busyLine?.let { Note(it) }
             MacCard {
-                MacRow(tr("Send files"), tr("Saved in Downloads › TwinDesk on {name}. Or share from any app to TwinDesk.", "name" to name), true) { PButton(tr("Choose…"), true) { pick.launch("*/*") } }
-                MacRow(tr("Received"), tr("Files from {name} are saved to Downloads › TwinDesk on this phone.", "name" to name))
+                MacRow(tr("Send files"), tr("Saved in Downloads › Paimon on {name}. Or share from any app to Paimon.", "name" to name), true) { PButton(tr("Choose…"), true) { pick.launch("*/*") } }
+                MacRow(tr("Received"), tr("Files from {name} are saved to Downloads › Paimon on this phone.", "name" to name))
                 if (peer.can("fs")) MacRow(tr("Files on {name}", "name" to name), tr("Browse its storage and save files to this phone.")) { PButton(tr("Open")) { PeerActivity.open(ctx, "files") } }
             }
         }
@@ -376,7 +376,7 @@ private fun Problem(peer: Peer, r: JSONObject?, what: String, again: () -> Unit)
     if (e.isEmpty()) return
     if (e == "perm") {
         val none = r?.optString("perm") == "none"
-        Note(if (none) tr("{name}’s TwinDesk can’t do this (its build doesn’t have it).", "name" to peer.peerName) else tr("{name} hasn’t allowed TwinDesk this yet.", "name" to peer.peerName), "warn")
+        Note(if (none) tr("{name}’s Paimon can’t do this (its build doesn’t have it).", "name" to peer.peerName) else tr("{name} hasn’t allowed Paimon this yet.", "name" to peer.peerName), "warn")
         if (!none) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PButton(tr("Ask on {name}", "name" to peer.peerName), true) { peer.ask("ask", JSONObject().put("what", what)) {} }
             PButton(tr("Try again")) { again() }
@@ -516,7 +516,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.BigPhoto(peer: Peer, 
         TextButton(onClick = back) { Text(tr("‹ Back"), color = pal.accent) }
         Text(m.optString("name"), color = pal.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         PButton(tr("Save to this phone"), true) {
-            peer.ask("media.save", JSONObject().put("ids", JSONArray().put(m.optString("id")))) { r -> said(if (r.optBoolean("ok")) tr("Saving {file} in Downloads › TwinDesk…", "file" to m.optString("name")) else r.optString("error")) }
+            peer.ask("media.save", JSONObject().put("ids", JSONArray().put(m.optString("id")))) { r -> said(if (r.optBoolean("ok")) tr("Saving {file} in Downloads › Paimon…", "file" to m.optString("name")) else r.optString("error")) }
             back()
         }
     }
@@ -552,7 +552,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilesBrowse(peer: Pee
                     Text(if (dir) Files.plural(f.optInt("n"), "item") else FileClip.size(f.optLong("size")), color = pal.muted, fontSize = 12.sp)
                 }
                 PButton(tr("Save")) {
-                    peer.ask("fs.save", JSONObject().put("paths", JSONArray().put(p))) { x -> note = if (x.optBoolean("ok")) tr("Saving {file} in Downloads › TwinDesk…", "file" to f.optString("name")) else x.optString("error") }
+                    peer.ask("fs.save", JSONObject().put("paths", JSONArray().put(p))) { x -> note = if (x.optBoolean("ok")) tr("Saving {file} in Downloads › Paimon…", "file" to f.optString("name")) else x.optString("error") }
                 }
             }
         }

@@ -715,7 +715,7 @@ class Link(
         Proto.E.PAIR_REFUSED to tr("Pairing was refused."),
         Proto.E.PAIR_TIMEOUT to tr("Pairing timed out."),
         Proto.E.BUSY to tr("That computer is busy pairing with another device."),
-        Proto.E.VERSION_MISMATCH to tr("That computer runs a different version of TwinDesk. Update both devices."),
+        Proto.E.VERSION_MISMATCH to tr("That computer runs a different version of Paimon. Update both devices."),
     )
 
     private fun onError(m: JSONObject) {

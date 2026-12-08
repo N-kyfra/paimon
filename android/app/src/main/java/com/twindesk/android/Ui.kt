@@ -328,7 +328,7 @@ fun LanguageCard(core: Core) {
     MacCard(tr("Language")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(tr("Language"), color = pal.text, fontSize = 15.sp)
-            Text(tr("The language TwinDesk uses on this phone"), color = pal.muted, fontSize = 12.5.sp)
+            Text(tr("The language Paimon uses on this phone"), color = pal.muted, fontSize = 12.5.sp)
             // A list, not segments: five names don't fit side by side on a phone.
             Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(pal.trackOff).padding(2.dp)) {
                 for ((code, label) in I18n.LANGUAGES) {

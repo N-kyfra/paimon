@@ -59,7 +59,7 @@ internal fun ActivityPage(core: Core, v: Int) {
     }
     val list = (if (kind == "all") all else all.filter { it.kind == kind }).take(200)
     MacCard {
-        if (list.isEmpty()) MacRow(tr("Nothing yet"), tr("Turn on Keep history on the Clipboard or Notifications page to keep it after TwinDesk closes"), first = true)
+        if (list.isEmpty()) MacRow(tr("Nothing yet"), tr("Turn on Keep history on the Clipboard or Notifications page to keep it after Paimon closes"), first = true)
         val fmt = DateFormat.getTimeInstance(DateFormat.SHORT)
         list.forEachIndexed { i, e ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))

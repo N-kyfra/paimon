@@ -97,7 +97,7 @@ class BtPad(private val core: Core) {
     // Registered while it's on (the Remote page calls this whenever it's shown).
     fun start() {
         if (!on || state != "off" && state != "unavailable") return
-        if (!allowed()) return set("off", tr("Allow Nearby devices for TwinDesk first"))
+        if (!allowed()) return set("off", tr("Allow Nearby devices for Paimon first"))
         val adapter = manager?.adapter
         if (adapter == null || !adapter.isEnabled) return set("off", tr("Turn on Bluetooth first"))
         set("starting", "")

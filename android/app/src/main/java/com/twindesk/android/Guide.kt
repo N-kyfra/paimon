@@ -100,7 +100,7 @@ private fun WirelessSteps(core: Core, ctx: Context, title: String, foot: @Compos
     val connected = core.host != null
     class S(val title: String, val hint: String, val done: Boolean, val optional: Boolean = false, val short: String = title, val action: @Composable () -> Unit = {})
     val steps = listOfNotNull(
-        S(tr("Connect to {name}", "name" to name), tr("Open TwinDesk on {name}, then tap Connect on Overview.", "name" to name), connected, short = tr("Connect")) {
+        S(tr("Connect to {name}", "name" to name), tr("Open Paimon on {name}, then tap Connect on Overview.", "name" to name), connected, short = tr("Connect")) {
             core.hosts().firstOrNull()?.let { h -> Secondary(tr("Connect")) { core.connect(h) } }
         },
         S(
@@ -116,7 +116,7 @@ private fun WirelessSteps(core: Core, ctx: Context, title: String, foot: @Compos
         S(tr("Turn on USB and Wireless debugging"), tr("In Developer options, turn on USB debugging and Wireless debugging."), a.wifiDebugging, short = tr("USB and Wireless debugging")) { Secondary(tr("Open")) { a.turnOn() } },
         S(
             tr("Pair with {name}", "name" to name),
-            if (a.pairing) tr("Pairing…") else tr("Tap “Pair device with pairing code”, then enter the code in TwinDesk’s notification."), a.paired, short = tr("Pair"),
+            if (a.pairing) tr("Pairing…") else tr("Tap “Pair device with pairing code”, then enter the code in Paimon’s notification."), a.paired, short = tr("Pair"),
         ) { Primary(tr("Pair")) { a.askForCode(); a.openSettings() } },
     )
     val current = steps.indexOfFirst { !it.done && !it.optional }

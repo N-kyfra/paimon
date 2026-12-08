@@ -448,7 +448,7 @@ class Adb(core: Core) : Feature(core) {
     fun sendPairCode(code: String) {
         val digits = code.filter { it.isDigit() }
         if (digits.length != 6) return Notify.pairResult(core.ctx, tr("The pairing code has six digits"), tr("Type the code Settings shows."), true)
-        if (!core.link.connected) return Notify.pairResult(core.ctx, tr("Not connected"), tr("Connect to your computer in TwinDesk first."), true)
+        if (!core.link.connected) return Notify.pairResult(core.ctx, tr("Not connected"), tr("Connect to your computer in Paimon first."), true)
         pairing = true
         core.send(msg(Proto.T.ADB_PAIR, "code" to digits, "port" to pairPort))
         Notify.pairResult(core.ctx, tr("Pairing…"), tr("Sent to {name}", "name" to (core.host?.name ?: tr("your computer"))), false, progress = true)

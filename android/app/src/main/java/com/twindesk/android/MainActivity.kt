@@ -278,7 +278,7 @@ fun App(core: Core, resumed: Int) {
                 Text(
                     tr("{name} uses it to show this screen, control this device with its mouse and keyboard, and play sound. ", "name" to name) +
                         tr("Some phones (MIUI, HyperOS) turn it off after a network change, screen lock or restart.\n\n") +
-                        tr("Developer options will open. Turn on USB debugging and Wireless debugging, then return to TwinDesk."),
+                        tr("Developer options will open. Turn on USB debugging and Wireless debugging, then return to Paimon."),
                     color = pal.muted,
                 )
             },
@@ -731,7 +731,7 @@ private fun OverviewPage(core: Core, v: Int, connection: Boolean) {
             MacRow(f.name, "${if (f.os == "mac") "Mac" else if (f.os == "linux") "Linux" else "PC"} · ${if (f.address.startsWith("ble:") || f.address.startsWith("blp:")) tr("Bluetooth") else f.address}", first) { Secondary(tr("Pair")) { core.pair(f) } }
             first = false
         }
-        if (first) MacRow(tr("Looking for computers…"), if (core.bleOn && core.ble.allowed()) tr("Open TwinDesk on your computer. Use the same Wi-Fi network, or turn on Bluetooth.") else tr("Open TwinDesk on your computer, on the same Wi-Fi network"), true)
+        if (first) MacRow(tr("Looking for computers…"), if (core.bleOn && core.ble.allowed()) tr("Open Paimon on your computer. Use the same Wi-Fi network, or turn on Bluetooth.") else tr("Open Paimon on your computer, on the same Wi-Fi network"), true)
         BleSwitch(core, tr("Allow Nearby devices permission in General"))
         var addr by remember { mutableStateOf("") }
         Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(pal.line))
@@ -756,7 +756,7 @@ private fun OverviewPage(core: Core, v: Int, connection: Boolean) {
 @Composable
 private fun LanBlockedNote() {
     val ctx = LocalContext.current
-    Note(tr("Android is blocking TwinDesk from your Wi-Fi network, so computers only find this device over Bluetooth. In Permissions, set Nearby devices to Allow."), "warn")
+    Note(tr("Android is blocking Paimon from your Wi-Fi network, so computers only find this device over Bluetooth. In Permissions, set Nearby devices to Allow."), "warn")
     Row(Modifier.padding(bottom = 14.dp)) {
         Primary(tr("Open permissions")) {
             runCatching {
@@ -825,8 +825,8 @@ private fun ComputerCard(core: Core, name: String) {
     // Which TwinDesk the computer runs (its dev.state's app; none: older than 2.5): red when older than this one.
     val theirs = c.optJSONObject("app")?.optString("v").orEmpty()
     val older = theirs.isEmpty() || Updates.compare(theirs, BuildConfig.VERSION_NAME) < 0
-    if (older) Note(if (theirs.isEmpty()) tr("{name} has an older version of TwinDesk. Update it to use all features.", "name" to name)
-        else tr("{name} has TwinDesk {theirs} and this phone has {version}. Update TwinDesk on {name} to use all features.", "name" to name, "theirs" to theirs, "version" to BuildConfig.VERSION_NAME), "warn")
+    if (older) Note(if (theirs.isEmpty()) tr("{name} has an older version of Paimon. Update it to use all features.", "name" to name)
+        else tr("{name} has Paimon {theirs} and this phone has {version}. Update Paimon on {name} to use all features.", "name" to name, "theirs" to theirs, "version" to BuildConfig.VERSION_NAME), "warn")
     val can = c.optJSONObject("can") ?: return
     if (can.length() == 0) return
     MacCard(name) {
@@ -904,14 +904,14 @@ private fun UnlockCard(core: Core, name: String) {
 fun scanQr(ctx: android.content.Context) {
     val ok = runCatching<Boolean> {
         QrScan.start(ctx,
-            { code -> if (!QrActivity.open(ctx, code)) android.widget.Toast.makeText(ctx, tr("That isn’t a TwinDesk pairing code"), android.widget.Toast.LENGTH_SHORT).show() },
+            { code -> if (!QrActivity.open(ctx, code)) android.widget.Toast.makeText(ctx, tr("That isn’t a Paimon pairing code"), android.widget.Toast.LENGTH_SHORT).show() },
             { openCamera(ctx) })
     }.getOrDefault(false)
     if (!ok) openCamera(ctx)
 }
 
 private fun openCamera(ctx: android.content.Context) {
-    android.widget.Toast.makeText(ctx, tr("Scan it with the Camera app to open TwinDesk"), android.widget.Toast.LENGTH_LONG).show()
+    android.widget.Toast.makeText(ctx, tr("Scan it with the Camera app to open Paimon"), android.widget.Toast.LENGTH_LONG).show()
     runCatching { ctx.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
@@ -986,10 +986,10 @@ private fun HubHead(core: Core, v: Int, what: String, title: String, desc: Strin
         if (it && perm != "ok") hub.askHere(what)
     }
     if (core.host == null) { NotConnected(core, v); return false }
-    if (!hub.peer) { Note(tr("Update TwinDesk on {name} to use {title}.", "name" to name, "title" to title), "warn"); return false }
+    if (!hub.peer) { Note(tr("Update Paimon on {name} to use {title}.", "name" to name, "title" to title), "warn"); return false }
     when {
         perm == "none" && what == "files" -> Note(tr("File access requires Android 11 or later. You can still mount this phone on {name} using ADB.", "name" to name), "warn")
-        perm == "none" -> Note(tr("{title} requires the full version of TwinDesk, as Android restricts downloaded apps from reading messages. Once wireless debugging is set up, install it from the Phone page on {name}. Your settings and pairings are kept.", "title" to title, "name" to name), "warn")
+        perm == "none" -> Note(tr("{title} requires the full version of Paimon, as Android restricts downloaded apps from reading messages. Once wireless debugging is set up, install it from the Phone page on {name}. Your settings and pairings are kept.", "title" to title, "name" to name), "warn")
         !on -> Note(tr("Off. Turn it on on this phone or on {name}.", "name" to name))
         perm == "ask" -> {
             Note(
@@ -1036,7 +1036,7 @@ private fun CallsPage(core: Core, v: Int) {
                 bonded -> tr("Paired with {name}. Call audio can play there.", "name" to name)
                 bt.optBoolean("le") -> tr("Paired over Bluetooth LE only, which doesn’t support calls. Forget the device, then pair it again in Bluetooth settings.")
                 !hub.btKnown -> tr("Waiting for {name}…", "name" to name)
-                else -> tr("Not paired with {name} over Bluetooth. Pair them in Bluetooth settings, and TwinDesk connects automatically.", "name" to name)
+                else -> tr("Not paired with {name} over Bluetooth. Pair them in Bluetooth settings, and Paimon connects automatically.", "name" to name)
             },
             first = true,
         ) {
@@ -1165,7 +1165,7 @@ private fun CameraPage(core: Core, v: Int) {
     val shown = if (cam.on) cam.facing ?: facing else facing
     PageHead(
         tr("Camera"),
-        tr("Use this device’s camera on {name}, in TwinDesk or in any app.", "name" to name),
+        tr("Use this device’s camera on {name}, in Paimon or in any app.", "name" to name),
         master = if (host != null && (canShow || cam.on)) cam.on else null,
         onMaster = { adb.cameraOnComputer(it, facing) },
     )
@@ -1193,14 +1193,14 @@ private fun CameraPage(core: Core, v: Int) {
                 !canShow -> tr("Requires wireless debugging. Set it up from Overview.")
                 cam.error.isNotEmpty() -> tr("Stopped: {error}", "error" to cam.error)
                 cam.on && cam.virtual -> tr("Available as “TwinDesk Camera”. Choose it in Zoom, Teams or your browser.")
-                cam.on -> tr("Shown on the Camera page in TwinDesk. Turn on Virtual camera there to use it in other apps.")
+                cam.on -> tr("Shown on the Camera page in Paimon. Turn on Virtual camera there to use it in other apps.")
                 else -> tr("Off")
             },
         )
     }
     Note(
         if (cam.virtual) tr("Virtual camera is on. Apps on {name} can use this camera as “TwinDesk Camera”.", "name" to name)
-        else tr("To use this camera in apps like Zoom, Teams or a browser, turn on Virtual camera on the Camera page in TwinDesk on {name}.", "name" to name),
+        else tr("To use this camera in apps like Zoom, Teams or a browser, turn on Virtual camera on the Camera page in Paimon on {name}.", "name" to name),
     )
 }
 
@@ -1337,9 +1337,9 @@ private fun CursorPage(core: Core, v: Int) {
     val adbMissing = !viaPhone && !adbOn
     Note(
         when {
-            viaPhone && !core.input.supported -> tr("This version of TwinDesk can’t use Accessibility, as Play Protect restricts downloaded apps. ") +
-                tr("Use wireless debugging instead, or install the full version of TwinDesk from the Phone page on {name}.", "name" to name)
-            viaPhone && !core.input.on -> tr("Allow TwinDesk in Accessibility settings so {name} can tap and type on this device.", "name" to name)
+            viaPhone && !core.input.supported -> tr("This version of Paimon can’t use Accessibility, as Play Protect restricts downloaded apps. ") +
+                tr("Use wireless debugging instead, or install the full version of Paimon from the Phone page on {name}.", "name" to name)
+            viaPhone && !core.input.on -> tr("Allow Paimon in Accessibility settings so {name} can tap and type on this device.", "name" to name)
             adbMissing -> tr("{name} controls this device through wireless debugging, which is off. You can also choose Limited below.", "name" to name)
             !core.pointer.allowed -> tr("Allow “Show the pointer” in General to see the pointer from {name}.", "name" to name)
             !core.kvm.linked -> tr("Cursor sharing is off. Double-tap {hotkey} on {name} to turn it on.", "hotkey" to core.kvm.hotkey, "name" to name)
@@ -1395,7 +1395,7 @@ private fun CursorPage(core: Core, v: Int) {
         // Without the Accessibility service the arrow is an app's overlay: Android draws it under the
         // notification shade and hides it on the lock screen (#261). The service's window is above both.
         if (core.input.supported && InputService.running == null) {
-            MacRow(tr("Pointer over the lock screen"), tr("Android hides the pointer on the lock screen and under the notification shade unless TwinDesk’s Accessibility service is on")) {
+            MacRow(tr("Pointer over the lock screen"), tr("Android hides the pointer on the lock screen and under the notification shade unless Paimon’s Accessibility service is on")) {
                 Primary(tr("Allow")) { core.input.openSettings() }
             }
         }
@@ -1420,7 +1420,7 @@ private fun KeyboardPage(core: Core, v: Int) {
     if (host == null) return NotConnected(core, v)
     Note(if (on) tr("The keyboard on {name} types on this device while its pointer is here.", "name" to name) else tr("Keyboard sharing is off. Only the pointer is shared."))
     MacCard(tr("Hotkey")) {
-        MacRow(core.kvm.hotkey, tr("Double-tap on {name} to turn cursor sharing on or off. You can change it in TwinDesk on {name}.", "name" to name), first = true)
+        MacRow(core.kvm.hotkey, tr("Double-tap on {name} to turn cursor sharing on or off. You can change it in Paimon on {name}.", "name" to name), first = true)
     }
     MacCard {
         DirHead(name, false, me, true)
@@ -1430,10 +1430,10 @@ private fun KeyboardPage(core: Core, v: Int) {
     MacCard(tr("On-screen keyboard")) {
         @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
         if (core.input.supported) {
-            SwitchRow(tr("Hide the on-screen keyboard"), tr("While {name} is connected, tapping a text field doesn’t open the on-screen keyboard. Needs TwinDesk’s Accessibility service.", "name" to name),
+            SwitchRow(tr("Hide the on-screen keyboard"), tr("While {name} is connected, tapping a text field doesn’t open the on-screen keyboard. Needs Paimon’s Accessibility service.", "name" to name),
                 core.input.hideSoftKeyboard, first = true, enabled = InputService.running != null || core.input.hideSoftKeyboard) { core.input.setHideSoftKeyboard(it) }
-            if (InputService.running == null) MacRow(tr("Accessibility"), tr("Allow TwinDesk in Accessibility settings to hide the on-screen keyboard")) { Primary(tr("Allow")) { core.input.openSettings() } }
-        } else MacRow(tr("Hide the on-screen keyboard"), tr("In Android’s Settings › Keyboard, turn off Show on-screen keyboard while a physical keyboard is connected, or use Type as a hardware keyboard in TwinDesk on {name}.", "name" to name), first = true)
+            if (InputService.running == null) MacRow(tr("Accessibility"), tr("Allow Paimon in Accessibility settings to hide the on-screen keyboard")) { Primary(tr("Allow")) { core.input.openSettings() } }
+        } else MacRow(tr("Hide the on-screen keyboard"), tr("In Android’s Settings › Keyboard, turn off Show on-screen keyboard while a physical keyboard is connected, or use Type as a hardware keyboard in Paimon on {name}.", "name" to name), first = true)
     }
     MacCard(tr("In the screen view")) {
         MacRow(tr("{name}’s screen here", "name" to name), tr("A keyboard connected to this device types on {name}. Tap Keyboard to open the on-screen keyboard.", "name" to name), first = true)
@@ -1462,10 +1462,10 @@ private fun RezumePage(core: Core, v: Int) {
     }
     val p = r.peer
     Note(when {
-        p == null -> tr("ReZume isn’t available on {name}. Update TwinDesk there.", "name" to name)
+        p == null -> tr("ReZume isn’t available on {name}. Update Paimon there.", "name" to name)
         !p.optBoolean("on") -> tr("ReZume is off on {name}. Turn it on there as well.", "name" to name)
-        InputService.running == null && core.adb.wifiDebugging -> tr("Ready. {name} can continue this phone’s apps through wireless debugging. To include web pages, turn on Accessibility for TwinDesk.", "name" to name)
-        InputService.running == null -> tr("You can continue pages and documents from {name}. To send this phone’s pages, turn on Accessibility for TwinDesk, or wireless debugging for apps.", "name" to name)
+        InputService.running == null && core.adb.wifiDebugging -> tr("Ready. {name} can continue this phone’s apps through wireless debugging. To include web pages, turn on Accessibility for Paimon.", "name" to name)
+        InputService.running == null -> tr("You can continue pages and documents from {name}. To send this phone’s pages, turn on Accessibility for Paimon, or wireless debugging for apps.", "name" to name)
         r.offered.isNotEmpty() -> tr("Offered to {name}: {offered}", "name" to name, "offered" to r.offered)
         else -> "Ready."
     }, if (p == null || !p.optBoolean("on")) "warn" else "info")
@@ -1506,8 +1506,8 @@ private fun RemotePage(core: Core, v: Int) {
         NotConnected(core, v)
         return BtPadCard(core) // works without TwinDesk on the computer
     }
-    if (r.unsupported) Note(tr("{name} doesn’t support Remote. Update TwinDesk there.", "name" to name), "warn")
-    else if (r.allowed == false) Note(r.why.ifEmpty { tr("{name} doesn’t accept input from this device. Turn on Remote in TwinDesk on {name}.", "name" to name) }, "warn")
+    if (r.unsupported) Note(tr("{name} doesn’t support Remote. Update Paimon there.", "name" to name), "warn")
+    else if (r.allowed == false) Note(r.why.ifEmpty { tr("{name} doesn’t accept input from this device. Turn on Remote in Paimon on {name}.", "name" to name) }, "warn")
     val open = { mode: String -> ctx.startActivity(Intent(ctx, RemoteActivity::class.java).putExtra("mode", mode)) }
     MacCard {
         MacRow(tr("Touchpad and keyboard"), tr("Slide to move the pointer, tap to click, touch and hold to right-click, and scroll with two fingers. Includes a keyboard and media keys."), first = true) {
@@ -1562,7 +1562,7 @@ private fun BtPadCard(core: Core) {
     }
     val state = pad?.state ?: "off"
     MacCard(tr("As a Bluetooth gamepad")) {
-        SwitchRow(tr("As a Bluetooth gamepad"), tr("Use this phone as a Bluetooth game controller for any computer, without drivers or TwinDesk. ") +
+        SwitchRow(tr("As a Bluetooth gamepad"), tr("Use this phone as a Bluetooth game controller for any computer, without drivers or Paimon. ") +
             tr("Works with games that support any controller, such as Steam and emulators. For Xbox-only games on Windows, use Real gamepad on the PC."), on, first = true) { v ->
             if (!v) core.btPad.setOn(false)
             else if (!core.btPad.allowed()) ask.launch(BtPad.permissions())
@@ -1604,7 +1604,7 @@ private fun ClipboardPage(core: Core, v: Int) {
     MacCard {
         @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
         DirHead(me, true, name, false)
-        SwitchRow(tr("Send to {name}", "name" to name), tr("While TwinDesk is open, or at any time with wireless debugging"), core.sync.get("clipboard", "out"), first = true) { core.sync.set("clipboard", "out", it) }
+        SwitchRow(tr("Send to {name}", "name" to name), tr("While Paimon is open, or at any time with wireless debugging"), core.sync.get("clipboard", "out"), first = true) { core.sync.set("clipboard", "out", it) }
         if (core.host != null) MacRow(tr("Send the clipboard now"), tr("Also available as a Quick Settings tile")) { Secondary(tr("Send")) { core.clip.sendCurrent(true) } }
     }
     // Pictures both ways, this device's screenshots among them (Clip.kt, Screenshots.kt). Finding
@@ -1618,10 +1618,10 @@ private fun ClipboardPage(core: Core, v: Int) {
     MacCard(tr("Pictures")) {
         @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
         SwitchRow(tr("Pictures"), tr("Copy pictures and screenshots up to 10 MB in both directions. Also turn on Pictures on {name}. Not available over Bluetooth.", "name" to name), clip.picturesOn, first = true) { clip.setPictures(it); shots.watch() }
-        if (clip.picturesOn && core.host != null && !clip.peerImages) MacRow(tr("Off on {name}", "name" to name), tr("Turn on Pictures in Clipboard on {name} (TwinDesk 2.3 or later)", "name" to name))
+        if (clip.picturesOn && core.host != null && !clip.peerImages) MacRow(tr("Off on {name}", "name" to name), tr("Turn on Pictures in Clipboard on {name} (Paimon 2.3 or later)", "name" to name))
         if (clip.picturesOn) {
             SwitchRow(tr("Send screenshots to {name}", "name" to name), tr("New screenshots are copied to the clipboard on {name}", "name" to name), shots.on) { shots.setOn(it) }
-            if (shots.on && !shots.canRead) MacRow(tr("Allow photo access"), tr("TwinDesk only checks for new screenshots")) { Primary(tr("Allow")) { askPhotos.launch(shots.permission) } }
+            if (shots.on && !shots.canRead) MacRow(tr("Allow photo access"), tr("Paimon only checks for new screenshots")) { Primary(tr("Allow")) { askPhotos.launch(shots.permission) } }
             if (shots.lastSent.isNotEmpty()) MacRow(tr("Last screenshot sent"), shots.lastSent)
         }
     }
@@ -1675,7 +1675,7 @@ private fun NotificationsPage(core: Core, v: Int) {
         core.changed()
     }
     if (!supported) Note(
-        tr("This version of TwinDesk can’t read notifications, as Play Protect restricts downloaded apps. ") +
+        tr("This version of Paimon can’t read notifications, as Play Protect restricts downloaded apps. ") +
             tr("Once wireless debugging is set up, install the full version from the Phone page on {name}. Your settings and pairings are kept.", "name" to name),
         "warn",
     )
@@ -1784,7 +1784,7 @@ private fun FilesPage(core: Core, v: Int) {
         }
     }
     MacCard(tr("From {name}", "name" to name)) {
-        MacRow(tr("Drag across the screen edge"), tr("Files you drag to this device are saved in Downloads › TwinDesk"), first = true)
+        MacRow(tr("Drag across the screen edge"), tr("Files you drag to this device are saved in Downloads › Paimon"), first = true)
         MacRow(tr("Copy on {name} with ⌃⌥C", "name" to name), tr("Paste the files here, or save them to this device"))
         MacRow(tr("Drop on the phone window"), tr("Files dropped on this phone’s window on {name} are saved to this device", "name" to name))
     }
@@ -1861,7 +1861,7 @@ private fun SoundPage(core: Core, v: Int) {
 private fun soundHint(core: Core) = when {
     core.sound.on -> tr("Playing on the other device. Stop it from the notification.")
     core.sound.error.isNotEmpty() -> core.sound.error
-    else -> tr("Uses wireless debugging when available. Otherwise, TwinDesk asks to capture audio each time.")
+    else -> tr("Uses wireless debugging when available. Otherwise, Paimon asks to capture audio each time.")
 }
 
 // The computer is waiting for the capture: Start here, as in the notification.
@@ -1892,7 +1892,7 @@ private fun ModulesCard(core: Core) {
             else tr("{on} of {all} on", "on" to all.count { it.name.lowercase() !in off }, "all" to all.size),
             first = true, onClick = { open = !open },
         ) { Text(if (open) tr("Done") else tr("Choose"), color = pal.accent, fontSize = 14.sp) }
-        if (off != core.modulesAtStart) MacRow(tr("Restart to apply"), tr("Modules load or unload when TwinDesk starts")) { Primary(tr("Restart")) { Modules.restart(ctx) } }
+        if (off != core.modulesAtStart) MacRow(tr("Restart to apply"), tr("Modules load or unload when Paimon starts")) { Primary(tr("Restart")) { Modules.restart(ctx) } }
         if (open) for (t in Tab.entries) {
             val id = t.name.lowercase()
             if (id in Modules.FIXED) continue
@@ -1919,7 +1919,7 @@ private fun LinkedCard(core: Core, v: Int) {
         @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
         MacRow(
             if (linked.isEmpty()) tr("Link a computer") else tr("Link another computer"),
-            tr("Android then keeps TwinDesk running and connected in the background, without asking about battery optimization. Open TwinDesk on the computer, with Bluetooth on, or pair them over Bluetooth"),
+            tr("Android then keeps Paimon running and connected in the background, without asking about battery optimization. Open Paimon on the computer, with Bluetooth on, or pair them over Bluetooth"),
             first = true,
         ) {
             Secondary(tr("Link…")) {
@@ -1932,8 +1932,8 @@ private fun LinkedCard(core: Core, v: Int) {
             MacRow(l.name, tr("Linked")) { TextButton(onClick = { CompanionLink.remove(ctx, l); rev++ }) { Text(tr("Remove"), color = pal.accent) } }
         }
         if (linked.isNotEmpty() && CompanionLink.canWatch()) SwitchRow(
-            tr("Start TwinDesk when it’s near"),
-            tr("Android watches for it over Bluetooth: when it shows up, TwinDesk starts and goes back to the session it was in"),
+            tr("Start Paimon when it’s near"),
+            tr("Android watches for it over Bluetooth: when it shows up, Paimon starts and goes back to the session it was in"),
             CompanionLink.near(ctx),
         ) { CompanionLink.setNear(ctx, it); rev++ }
     }
@@ -1986,7 +1986,7 @@ private fun GeneralPage(core: Core, v: Int) {
     val sections = listOf(
         SettingsSection("general", tr("General"), tr("Startup, this device, page order, modules and notification"), Ico.general, listOf(Color(0xFFAEAEB2), Color(0xFF636366))),
         SettingsSection("connections", tr("Connections"), tr("Reconnecting, network, Bluetooth, paired computers and Tailscale"), Ico.link, listOf(Color(0xFF5AC8FA), Color(0xFF0A84FF))),
-        SettingsSection("permissions", tr("Permissions"), tr("What TwinDesk may use on this device"), Ico.shield, listOf(Color(0xFF5EE07A), Color(0xFF30B94D))),
+        SettingsSection("permissions", tr("Permissions"), tr("What Paimon may use on this device"), Ico.shield, listOf(Color(0xFF5EE07A), Color(0xFF30B94D))),
         SettingsSection("unlock", tr("Unlock"), tr("Biometric unlock"), Ico.lock, listOf(Color(0xFFFFB340), Color(0xFFFF9500))),
         SettingsSection("security", tr("Security"), tr("Banking apps"), Ico.shield, listOf(Color(0xFFFF6961), Color(0xFFFF3B30))),
         SettingsSection("appearance", tr("Appearance"), tr("Theme, accent colour and language"), Ico.display, listOf(Color(0xFFBF5AF2), Color(0xFF5E5CE6))),
@@ -2000,7 +2000,7 @@ private fun GeneralPage(core: Core, v: Int) {
     if (tab == "general") {
         MacCard(tr("Startup")) {
             @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
-            SwitchRow(tr("Run in the background"), if (core.background) tr("Stays connected while TwinDesk is closed, and starts with the phone") else tr("Connected only while TwinDesk is open"), core.background, first = true) { core.background = it }
+            SwitchRow(tr("Run in the background"), if (core.background) tr("Stays connected while Paimon is closed, and starts with the phone") else tr("Connected only while Paimon is open"), core.background, first = true) { core.background = it }
         }
     }
     // Connections (#143): quiet links (Link.kt) and reconnecting with TwinDesk closed.
@@ -2008,7 +2008,7 @@ private fun GeneralPage(core: Core, v: Int) {
         MacCard(tr("Connections")) {
             @Suppress("UNUSED_EXPRESSION") v // capture the revision in this remembered content
             SwitchRow(tr("Prioritize performance over battery life"), if (core.performance) tr("Checks the connection every second, even when nothing is in use") else tr("Checks an idle connection every few minutes, and immediately when a feature starts"), core.performance, first = true) { core.performance = it }
-            SwitchRow(tr("Reconnect in the background"), if (core.reconnectBg) tr("Restores a dropped connection while TwinDesk is closed") else tr("Restores a dropped connection when TwinDesk opens"), core.reconnectBg) { core.reconnectBg = it }
+            SwitchRow(tr("Reconnect in the background"), if (core.reconnectBg) tr("Restores a dropped connection while Paimon is closed") else tr("Restores a dropped connection when Paimon opens"), core.reconnectBg) { core.reconnectBg = it }
         }
         LinkedCard(core, v) // CompanionLink.kt
         TailscaleCard(core, v) // #161 (Tailnet.kt)
@@ -2050,13 +2050,13 @@ private fun GeneralPage(core: Core, v: Int) {
                 "files" to tr("Browse this device’s storage and shared folders on {name}", "name" to name),
             )) {
                 val perm = core.hub.perm(what)
-                if (perm == "none") MacRow(Hub.label(what), if (what == "files") tr("Requires Android 11 or later") else tr("Requires the full version of TwinDesk (install it from {name})", "name" to name))
+                if (perm == "none") MacRow(Hub.label(what), if (what == "files") tr("Requires Android 11 or later") else tr("Requires the full version of Paimon (install it from {name})", "name" to name))
                 else Setup(Hub.label(what), if (perm == "partial") tr("Partially allowed · {hint}", "hint" to hint) else hint, perm == "ok", tr("Allow")) { core.hub.askHere(what) }
             }
             if (core.notifs.supported) Setup(tr("Notification access"), tr("Show this device’s notifications on {name}", "name" to name), core.notifs.hasAccess, tr("Allow")) {
                 ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            } else MacRow(tr("Notification access"), tr("Requires the full version of TwinDesk (install it from {name})", "name" to name))
-            Setup(tr("Battery optimization"), tr("Exempts TwinDesk so {name} can connect at any time", "name" to name), pm.isIgnoringBatteryOptimizations(ctx.packageName), tr("Allow")) {
+            } else MacRow(tr("Notification access"), tr("Requires the full version of Paimon (install it from {name})", "name" to name))
+            Setup(tr("Battery optimization"), tr("Exempts Paimon so {name} can connect at any time", "name" to name), pm.isIgnoringBatteryOptimizations(ctx.packageName), tr("Allow")) {
                 @Suppress("BatteryLife")
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
             }
@@ -2102,19 +2102,19 @@ private fun GeneralPage(core: Core, v: Int) {
             SwitchRow(
                 tr("Turn off wireless debugging when disconnected"),
                 when {
-                    !core.adb.canEnable -> tr("2 minutes after {name} disconnects, when TwinDesk turned it on", "name" to name)
+                    !core.adb.canEnable -> tr("2 minutes after {name} disconnects, when Paimon turned it on", "name" to name)
                     core.adb.autoOffEnabled -> tr("Off 2 minutes after {name} disconnects, on again when it reconnects. Not applied when you turned it on yourself", "name" to name)
                     else -> tr("Stays on after {name} disconnects", "name" to name)
                 },
                 core.adb.autoOffEnabled, enabled = core.adb.canEnable,
             ) { core.adb.setAutoOff(it) }
             val lanBlocked = core.discovery.lanBlocked
-            Setup(tr("Nearby devices"), if (lanBlocked) tr("Android is blocking TwinDesk from your Wi-Fi network. Set Nearby devices to Allow") else tr("Bluetooth and Wi-Fi Direct, when {name} isn’t on this network", "name" to name), nearbyAllowed && !lanBlocked, tr("Allow")) {
+            Setup(tr("Nearby devices"), if (lanBlocked) tr("Android is blocking Paimon from your Wi-Fi network. Set Nearby devices to Allow") else tr("Bluetooth and Wi-Fi Direct, when {name} isn’t on this network", "name" to name), nearbyAllowed && !lanBlocked, tr("Allow")) {
                 if (lanBlocked) ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
                 else askNearby.launch(nearbyPerms)
             }
             if (core.input.supported) Setup(tr("Mouse and keyboard"), tr("Accessibility service: control from {name} without wireless debugging", "name" to name), core.input.on, tr("Allow")) { core.input.openSettings() }
-            else MacRow(tr("Mouse and keyboard"), tr("Uses wireless debugging. The Accessibility service requires the full version of TwinDesk"))
+            else MacRow(tr("Mouse and keyboard"), tr("Uses wireless debugging. The Accessibility service requires the full version of Paimon"))
             Setup(tr("Display over other apps"), tr("Shows the pointer from {name}", "name" to name), core.pointer.allowed, tr("Allow")) {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
             }
@@ -2251,7 +2251,7 @@ private fun ColumnScope.HeroBody(core: Core, v: Int, me: String, host: Host?, li
         ) {
             Text(
                 if (adbBle) tr("Wireless debugging requires Wi-Fi. You’re connected to {name} over Bluetooth.", "name" to host.name)
-                else if (!core.adb.needed) tr("Wireless debugging isn’t in use. {name} shows and controls this screen through TwinDesk; set it up for phone apps in windows and the camera.", "name" to host.name)
+                else if (!core.adb.needed) tr("Wireless debugging isn’t in use. {name} shows and controls this screen through Paimon; set it up for phone apps in windows and the camera.", "name" to host.name)
                 else if (core.adb.setupNeeded) tr("Wireless debugging isn’t set up. {name} uses it to show and control this screen.", "name" to host.name)
                 else tr("Wireless debugging is off. {name} uses it to show and control this screen.", "name" to host.name),
                 color = if (adbBle) pal.muted else pal.text, fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f).padding(end = 8.dp),

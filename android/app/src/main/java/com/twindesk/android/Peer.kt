@@ -187,7 +187,7 @@ class Peer(val core: Core) : PeerServer.Handler, Link.Events {
         if (waitingFor.isNotEmpty()) {
             val f = core.discovery.phones[waitingFor]
             if (f != null && f.port > 0) { waitingFor = ""; main.post { connect(f) } }
-            else if (now > waitUntil) { waitingFor = ""; message = tr("{name} didn’t answer. Open TwinDesk on it, or turn on Host for other phones there.", "name" to (f?.name ?: tr("That phone"))); core.changed() }
+            else if (now > waitUntil) { waitingFor = ""; message = tr("{name} didn’t answer. Open Paimon on it, or turn on Host for other phones there.", "name" to (f?.name ?: tr("That phone"))); core.changed() }
         }
         if (ticks % 5 == 0) hosting()
     }
@@ -297,7 +297,7 @@ class Peer(val core: Core) : PeerServer.Handler, Link.Events {
                 p.code = Proto.sasCode(myFp, p.nw, p.nm)
                 Log.i("TwinDesk", "peer: pairing code ready for ${p.name}")
                 core.changed()
-                main.post { Notify.peer(ctx, tr("Pair with {name}?", "name" to p.name), tr("Check that both phones show the same code in TwinDesk.")) }
+                main.post { Notify.peer(ctx, tr("Pair with {name}?", "name" to p.name), tr("Check that both phones show the same code in Paimon.")) }
             }
             Proto.T.PAIR_CONFIRM -> pairing?.takeIf { it.ws === ws && it.code.isNotEmpty() }?.let { it.confirmed = true; finishPair() }
             Proto.T.PAIR_CANCEL -> { if (pairing?.ws === ws) { pairing = null; pairFailed(ws); core.changed() }; ws.close() }
@@ -441,7 +441,7 @@ class Peer(val core: Core) : PeerServer.Handler, Link.Events {
                 val last = asked
                 if (last != null && last.id == f.id) return
                 asked = f
-                Notify.peer(ctx, tr("{name} wants to connect", "name" to f.name), tr("Open TwinDesk to allow the connection."))
+                Notify.peer(ctx, tr("{name} wants to connect", "name" to f.name), tr("Open Paimon to allow the connection."))
                 core.changed()
             }
             "peer.hosting" -> {
@@ -749,7 +749,7 @@ class Peer(val core: Core) : PeerServer.Handler, Link.Events {
         if (b.up) Notify.files(ctx, b.key, if (b.ok) tr("Sent {file}", "file" to b.name) else tr("Not everything arrived"), tr("On {name}", "name" to peerName), null, null, up = true)
         else {
             val open = b.only?.let { Notify.viewIntent(it.first, it.second) } ?: Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            Notify.files(ctx, b.key, if (b.ok) tr("{what} from {from}", "what" to b.name, "from" to peerName) else tr("Some files didn’t arrive from {from}", "from" to peerName), if (b.ok) tr("In Downloads › TwinDesk. Tap to open.") else tr("{what} is incomplete", "what" to b.name), null, open)
+            Notify.files(ctx, b.key, if (b.ok) tr("{what} from {from}", "what" to b.name, "from" to peerName) else tr("Some files didn’t arrive from {from}", "from" to peerName), if (b.ok) tr("In Downloads › Paimon. Tap to open.") else tr("{what} is incomplete", "what" to b.name), null, open)
         }
         core.changed()
     }

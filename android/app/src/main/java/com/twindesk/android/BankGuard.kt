@@ -246,10 +246,10 @@ class BankGuard(private val core: Core) {
     private fun notice(label: String, switched: Boolean) = runCatching {
         val nm = Notify.nm(ctx)
         nm.createNotificationChannel(NotificationChannel(CH, tr("Banking apps"), NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = tr("TwinDesk closed so a banking app could open")
+            description = tr("Paimon closed so a banking app could open")
         })
-        val text = if (switched) if (devOff) tr("For {app}: debugging and Developer options are off. Open TwinDesk to turn them back on.", "app" to label)
-            else tr("For {app}: debugging is off. Open TwinDesk to turn it back on.", "app" to label)
+        val text = if (switched) if (devOff) tr("For {app}: debugging and Developer options are off. Open Paimon to turn them back on.", "app" to label)
+            else tr("For {app}: debugging is off. Open Paimon to turn it back on.", "app" to label)
         else tr("Turn off USB and wireless debugging in Developer options if {app} still refuses to open.", "app" to label)
         // A bank's app looks at the phone as it starts, before its window is up: the first time it may have seen it all still on.
         val again = tr("If {app} already showed a warning, close it and open it again.", "app" to label)
@@ -257,7 +257,7 @@ class BankGuard(private val core: Core) {
         nm.notify(
             ID,
             Notification.Builder(ctx, CH).setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle(tr("TwinDesk is fully closed"))
+                .setContentTitle(tr("Paimon is fully closed"))
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(body))
                 .setContentIntent(PendingIntent.getActivity(ctx, 19, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true).build(),

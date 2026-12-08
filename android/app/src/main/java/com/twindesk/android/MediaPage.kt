@@ -121,9 +121,9 @@ private fun PlayTab(core: Core, name: String) {
     }
     Note(
         when (core.host?.os) {
-            "mac" -> tr("On a Mac, TwinDesk sees any app in its Now Playing, YouTube in a browser too.")
-            "linux" -> tr("On Linux, TwinDesk sees any player that supports MPRIS (most do), through playerctl.")
-            else -> tr("TwinDesk controls the player shown in Windows media controls, such as browsers, Spotify and Media Player.")
+            "mac" -> tr("On a Mac, Paimon sees any app in its Now Playing, YouTube in a browser too.")
+            "linux" -> tr("On Linux, Paimon sees any player that supports MPRIS (most do), through playerctl.")
+            else -> tr("Paimon controls the player shown in Windows media controls, such as browsers, Spotify and Media Player.")
         },
     )
 }
@@ -150,7 +150,7 @@ private fun ComputerVolume(core: Core, name: String, first: Boolean = true, inCa
         when {
             !connected -> MacRow(name, tr("Not connected"), first = first)
             c == null -> MacRow(name, tr("Waiting for {name}…", "name" to name), first = first)
-            !can || level < 0 -> MacRow(name, tr("Volume control requires a newer version of TwinDesk on {name}.", "name" to name), first = first)
+            !can || level < 0 -> MacRow(name, tr("Volume control requires a newer version of Paimon on {name}.", "name" to name), first = first)
             else -> VolumeRow(name, Ico.display, level.toFloat(), first) { core.dev.ask("volume", "level" to it.toDouble()) }
         }
     }

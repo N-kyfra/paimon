@@ -88,15 +88,15 @@
     if (voice) voiceStatus();
     motionWant(air || present);
     const note = game && opts.bt ? ''
-      : !opts.connected ? t('Not connected to {name}. Connect from TwinDesk’s Overview.', { name })
+      : !opts.connected ? t('Not connected to {name}. Connect from Paimon’s Overview.', { name })
       : air && motionNone ? t('This device has no gyroscope, which the air mouse needs. Use the touchpad instead.')
       : present && motionNone ? t('This device has no gyroscope, so Hold to point doesn’t move the pointer. Next and Previous work.')
-      : voice && keyboardOff() ? t('Keyboard is off on {name}: voice typing types there with it. Turn it on in TwinDesk’s Keyboard page there, or here.', { name })
+      : voice && keyboardOff() ? t('Keyboard is off on {name}: voice typing types there with it. Turn it on in Paimon’s Keyboard page there, or here.', { name })
       : voice && voiceOk === false ? (voiceWhy || t('Not typing on {name}.', { name }))
       : voice && voiceOk === true ? ''
       : allowed === false && off ? t('Remote is off on {name}.', { name })
-      : allowed === false ? (why || t('{name} doesn’t take input from {me}. On {name}, turn on Remote in TwinDesk.', { name, me }))
-        : allowed === null && (opts.os === 'mac' || opts.os === 'linux') ? t('{name} doesn’t answer the remote: update TwinDesk there.', { name })
+      : allowed === false ? (why || t('{name} doesn’t take input from {me}. On {name}, turn on Remote in Paimon.', { name, me }))
+        : allowed === null && (opts.os === 'mac' || opts.os === 'linux') ? t('{name} doesn’t answer the remote: update Paimon there.', { name })
           : '';
     $('note-text').textContent = note;
     $('note').hidden = !note;
