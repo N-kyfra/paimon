@@ -775,6 +775,7 @@ private fun ColumnScope.TileSpace(core: Core, d: Deck, space: JSONObject, pageOf
     val pager = rememberPagerState(initialPage = idx) { pages.size }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val ctx = LocalContext.current
     var open by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pager.currentPage, sid) { pages.getOrNull(pager.currentPage)?.let { pageOf[sid] = it.optString("id") } }
     // A three-finger swipe (DeckFull): the next or previous page, its name shown a moment.
@@ -838,6 +839,10 @@ private fun ColumnScope.TileSpace(core: Core, d: Deck, space: JSONObject, pageOf
                     when {
                         editing -> open = t.optString("id")
                         a.optString("k") == "nav" -> when (a.optString("what")) {
+                            // The gamepad full screen, locked: its exit is held down (RemoteActivity).
+                            "gamepad" -> ctx.startActivity(
+                                Intent(ctx, RemoteActivity::class.java).putExtra("mode", "gamepad").putExtra("locked", true)
+                            )
                             "page" -> toPage(pages.indexOfFirst { it.optString("id") == a.optString("to") })
                             "next" -> toPage(pi + 1)
                             "prev" -> toPage(pi - 1)

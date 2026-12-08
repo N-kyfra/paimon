@@ -756,6 +756,7 @@ struct DeckTileSpace: View {
             case "next": turn(pages, idx + 1)
             case "prev": turn(pages, idx - 1)
             case "space": toSpace(a.str("to"))
+            case "gamepad": ui.cover = .remote("gamepad") // the gamepad full screen, as the Remote page's Open
             default:
                 let ss = d.spaces
                 let i = (ss.firstIndex { $0.str("id") == space.str("id") } ?? 0) + (a.str("what") == "nextspace" ? 1 : -1)

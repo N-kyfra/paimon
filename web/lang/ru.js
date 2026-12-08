@@ -622,4 +622,9 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Use this {device} as a trackpad, keyboard, air mouse, presentation remote or gamepad for {name}.": "Используйте этот {device} как трекпад, клавиатуру, аэромышь, пульт для презентаций или геймпад для {name}.",
   "Laser": "Лазер",
   "Hold to point the laser": "Удерживайте для лазерной указки",
+  "Game name": "Название игры",
+  "No presets yet: name the layout and Save.": "Профилей пока нет: назовите раскладку и сохраните.",
+  "Presets": "Профили",
+  "Use": "Использовать",
+  "Vibration": "Вибрация"
 } };

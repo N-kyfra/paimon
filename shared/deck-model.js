@@ -46,7 +46,7 @@
 //     win    {what: left|right|top|bottom|max|center|min|full|tl|tr|bl|br|third1|third2|third3|nextdisplay|close}:
 //            the window in front
 //     clip   {what: copy|cut|paste|send}: send = this computer's clipboard to the device's
-//     nav    {what: page|space|next|prev|nextspace|prevspace, to}: on the device, not sent to the computer
+//     nav    {what: page|space|next|prev|nextspace|prevspace|gamepad, to}: on the device, not sent to the computer
 //     widget {what: clock|media|cpu|ram|temp|mixer|agents|quota|build}: shows, isn't run. The clock is
 //            the device's; media is what plays on this computer (its buttons play, pause and skip);
 //            cpu, ram and temp are this computer's use and heat (deck.state perf), live while the
@@ -78,7 +78,7 @@
     win: ['left', 'right', 'top', 'bottom', 'max', 'center', 'min', 'full', 'tl', 'tr', 'bl', 'br', 'third1', 'third2', 'third3', 'nextdisplay', 'close'],
     clip: ['copy', 'cut', 'paste', 'send'],
     obs: ['record', 'pause', 'stream', 'replay', 'vcam', 'scene', 'mute'], // OBS Studio (shared/obs.js)
-    nav: ['page', 'space', 'next', 'prev', 'nextspace', 'prevspace'],
+    nav: ['page', 'space', 'next', 'prev', 'nextspace', 'prevspace', 'gamepad'],
     widget: ['clock', 'media', 'cpu', 'ram', 'temp', 'mixer', 'agents', 'quota', 'build'],
   };
   const MODS = ['Mod', 'Ctrl', 'Alt', 'Shift', 'Meta'];
@@ -93,7 +93,7 @@
     'bluetooth', 'sun', 'sunDim', 'moon', 'clock', 'cpu', 'memory', 'thermo', 'lock', 'sleep', 'power', 'desktop', 'windows', 'switcher', 'camera', 'crop',
     'keyboard', 'command', 'text', 'macro', 'globe', 'app', 'folder', 'terminal', 'copy', 'cut', 'paste', 'send',
     'left', 'right', 'up', 'down', 'maximize', 'minimize', 'display', 'grid', 'star', 'bolt', 'bell', 'bellOff', 'record', 'broadcast',
-    'agent', 'gauge', 'build', 'sliders', 'search', 'none',
+    'agent', 'gauge', 'build', 'sliders', 'search', 'gamepad', 'none',
   ];
 
   const str = (v, max) => (typeof v === 'string' ? v.replace(/\p{Cc}/gu, (c) => (c === '\n' || c === '\t' ? c : '')).slice(0, max) : '');
@@ -646,7 +646,7 @@
       case 'clip': return { copy: 'copy', cut: 'cut', paste: 'paste', send: 'send' }[w];
       case 'obs': return { record: 'record', pause: 'pause', stream: 'broadcast', replay: 'star', vcam: 'camera', scene: 'display', mute: 'mic' }[w];
       case 'widget': return { clock: 'clock', media: 'play', cpu: 'cpu', ram: 'memory', temp: 'thermo', mixer: 'sliders', agents: 'agent', quota: 'gauge', build: 'build' }[w];
-      case 'nav': return { page: 'grid', space: 'windows', next: 'right', prev: 'left', nextspace: 'down', prevspace: 'up' }[w];
+      case 'nav': return { page: 'grid', space: 'windows', next: 'right', prev: 'left', nextspace: 'down', prevspace: 'up', gamepad: 'gamepad' }[w];
       default: return 'none';
     }
   }

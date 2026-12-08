@@ -1084,5 +1084,10 @@
   "Scroll the other way: fingers down scroll down, as a mouse wheel": "Прокрутка в другую сторону: пальцы вниз — прокрутка вниз, как колёсиком мыши",
   "Couldn’t read {names}. If it’s in iCloud, open it in Photos first.": "Не удалось прочитать {names}. Если файл в iCloud, сначала откройте его в «Фото».",
   "Not found on Wi-Fi yet": "Пока не найден в Wi-Fi",
-  "To connect without the cable too, join the same Wi-Fi as {name} and allow Local Network in Settings › TwinDesk.": "Чтобы подключаться и без кабеля, подключитесь к той же сети Wi-Fi, что и {name}, и разрешите «Локальная сеть» в Настройки › TwinDesk."
+  "To connect without the cable too, join the same Wi-Fi as {name} and allow Local Network in Settings › TwinDesk.": "Чтобы подключаться и без кабеля, подключитесь к той же сети Wi-Fi, что и {name}, и разрешите «Локальная сеть» в Настройки › TwinDesk.",
+  "Game name": "Название игры",
+  "No presets yet: name the layout and Save.": "Профилей пока нет: назовите раскладку и сохраните.",
+  "Presets": "Профили",
+  "Use": "Использовать",
+  "Vibration": "Вибрация"
 }

@@ -622,4 +622,9 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Use this {device} as a trackpad, keyboard, air mouse, presentation remote or gamepad for {name}.": "将此{device}用作 {name} 的触控板、键盘、空中鼠标、演示遥控器或游戏手柄。",
   "Laser": "激光笔",
   "Hold to point the laser": "按住以使用激光笔",
+  "Game name": "游戏名称",
+  "No presets yet: name the layout and Save.": "还没有预设：为布局命名并保存。",
+  "Presets": "预设",
+  "Use": "使用",
+  "Vibration": "振动"
 } };

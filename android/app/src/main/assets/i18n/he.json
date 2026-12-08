@@ -1455,5 +1455,11 @@
   "Android is blocking Paimon from your Wi-Fi network, so computers only find this device over Bluetooth. In Permissions, set Nearby devices to Allow.": "Android חוסם את Paimon מרשת ה-Wi-Fi שלך, כך שמחשבים מוצאים מכשיר זה רק דרך Bluetooth. תחת הרשאות, הגדר מכשירים בקרבת מקום לאפשר.",
   "Android is blocking Paimon from your Wi-Fi network. Set Nearby devices to Allow": "Android חוסם את Paimon מרשת ה-Wi-Fi שלך. הגדר מכשירים בקרבת מקום לאפשר",
   "Reverse touchpad scrolling": "גלילה הפוכה במשטח המגע",
-  "Scroll the other way: fingers down scroll down, as a mouse wheel": "גלילה בכיוון ההפוך: אצבעות למטה גוללות למטה, כמו גלגלת עכבר"
+  "Scroll the other way: fingers down scroll down, as a mouse wheel": "גלילה בכיוון ההפוך: אצבעות למטה גוללות למטה, כמו גלגלת עכבר",
+  "No presets yet: name the layout and Save.": "אין קביעות עדיין: תן שם לפריסה ושמור.",
+  "Presets": "קביעות",
+  "Use": "השתמש",
+  "Vibration": "רטט",
+  "Hold Back to leave the gamepad": "החזק את כפתור החזרה כדי לצאת מבקר המשחק",
+  "Game name": "שם המשחק"
 }

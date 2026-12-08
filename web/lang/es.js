@@ -621,5 +621,10 @@ window.TwinDeskWeb = { lang: 'es', messages: {
   "Turn the phone to move the pointer · tap to click": "Gira el teléfono para mover el puntero · toca para hacer clic",
   "Use this {device} as a trackpad, keyboard, air mouse, presentation remote or gamepad for {name}.": "Usa este {device} como trackpad, teclado, ratón aéreo, mando de presentaciones o mando de juegos para {name}.",
   "Laser": "Láser",
-  "Hold to point the laser": "Mantén para apuntar con el láser"
+  "Hold to point the laser": "Mantén para apuntar con el láser",
+  "Game name": "Nombre del juego",
+  "No presets yet: name the layout and Save.": "Aún no hay ajustes: ponle nombre a la disposición y guarda.",
+  "Presets": "Ajustes",
+  "Use": "Usar",
+  "Vibration": "Vibración"
 } };

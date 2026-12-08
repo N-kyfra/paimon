@@ -79,6 +79,8 @@
     <span data-i18n>Drag to move · tap to change</span>
     <button id="edit-add">+ <span data-i18n>Button</span></button>
     <button id="edit-reset" data-i18n>Reset</button>
+    <button id="edit-haptic">Vibration: on</button>
+    <button id="edit-presets" data-i18n>Presets</button>
     <button id="edit-done" data-i18n>Done</button>
   </div>
   <div id="edit-bar" class="game-only" hidden>
@@ -88,6 +90,16 @@
     <label id="edit-label-row"><span data-i18n>Label</span> <input id="edit-label" maxlength="12" autocomplete="off"></label>
     <button id="edit-hide" data-i18n>Hide</button>
     <button id="edit-del" data-i18n>Delete</button>
+  </div>
+
+  <!-- Presets by game: the layout saved under a name, kept on this device -->
+  <div id="preset-panel" class="game-only" hidden>
+    <div id="preset-new">
+      <input id="preset-name" maxlength="40" autocomplete="off">
+      <button id="preset-save" data-i18n>Save</button>
+      <button id="preset-close" data-i18n>Close</button>
+    </div>
+    <div id="preset-list"></div>
   </div>
 
   <!-- The gamepad's keys: what each control presses (Remote.kt keeps them) -->

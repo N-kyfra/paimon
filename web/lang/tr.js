@@ -622,4 +622,9 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Use this {device} as a trackpad, keyboard, air mouse, presentation remote or gamepad for {name}.": "Bu {device} cihazını {name} için dokunmatik yüzey, klavye, hava faresi, sunum kumandası veya oyun kumandası olarak kullanın.",
   "Laser": "Lazer",
   "Hold to point the laser": "Lazerle göstermek için basılı tutun",
+  "Game name": "Oyun adı",
+  "No presets yet: name the layout and Save.": "Henüz ön ayar yok: düzene bir ad verin ve kaydedin.",
+  "Presets": "Ön ayarlar",
+  "Use": "Kullan",
+  "Vibration": "Titreşim"
 } };
