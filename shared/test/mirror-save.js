@@ -22,7 +22,7 @@ const electron = {
   nativeImage: { createFromBuffer: (b) => ({ isEmpty: () => b.length < 64, b }) },
 };
 const s = new MirrorSave({ electron, popup: (k) => notes.push(k), name: () => 'Pixel' });
-const ls = (k) => { try { return fs.readdirSync(path.join(dir, k, 'TwinDesk')); } catch (_) { return []; } };
+const ls = (k) => { try { return fs.readdirSync(path.join(dir, k, 'Paimon')); } catch (_) { return []; } };
 
 // Screenshot
 const png = Buffer.alloc(100); png.writeUInt32BE(0x89504e47, 0);
@@ -45,7 +45,7 @@ s.handle('w', { t: 'rec', id: '1', end: true });
 const movies = ls('videos');
 assert.strictEqual(movies.length, 1);
 assert.ok(movies[0].endsWith('.mp4'));
-assert.deepStrictEqual([...fs.readFileSync(path.join(dir, 'videos', 'TwinDesk', movies[0]))], [1, 2, 3, 4]);
+assert.deepStrictEqual([...fs.readFileSync(path.join(dir, 'videos', 'Paimon', movies[0]))], [1, 2, 3, 4]);
 assert.strictEqual(shown.length, 1);
 // The same second again: a new name. Then the window closes mid-recording: kept.
 s.handle('w2', { t: 'rec', id: '2', begin: true, ext: 'webm' });

@@ -891,7 +891,7 @@ class PhoneViews extends EventEmitter {
   // Phone page › an app › Pin to Start: a shortcut in Start › TwinDesk Apps (pin it from there).
   pin(pkg, name) {
     const a = this._app(pkg) || { id: pkg, name: name || pkg };
-    const dir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'TwinDesk Apps');
+    const dir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Paimon Apps');
     const safe = String(a.name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '').slice(0, 100) || 'Phone app';
     const file = path.join(dir, safe + '.lnk');
     const ico = this._ico(pkg);
@@ -899,11 +899,11 @@ class PhoneViews extends EventEmitter {
     try {
       fs.mkdirSync(dir, { recursive: true });
       const ok = shell.writeShortcutLink(file, fs.existsSync(file) ? 'replace' : 'create', {
-        target: r.target, args: r.args, description: a.name + ' on ' + ((this.server.current && this.server.current.name) || 'the phone') + ' (TwinDesk)',
+        target: r.target, args: r.args, description: a.name + ' on ' + ((this.server.current && this.server.current.name) || 'the phone') + ' (Paimon)',
         appUserModelId: PhoneViews.aumid(pkg), ...(ico ? { icon: ico, iconIndex: 0 } : {}),
       });
       if (!ok) throw new Error('Windows refused the shortcut');
-      this.bridge.emit('popup', 'home', a.name + ' is in Start › TwinDesk Apps');
+      this.bridge.emit('popup', 'home', a.name + ' is in Start › Paimon Apps');
     } catch (e) {
       this.bridge.emit('popup', 'driven', 'Couldn’t add ' + a.name + ' to Start: ' + e.message);
     }

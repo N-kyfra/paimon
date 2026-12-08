@@ -217,14 +217,14 @@ async function newerAppxTools() {
 async function packStore(arch) {
   await newerAppxTools();
   if (FULL_KVM) throw new Error('No Store package for the Full KVM build');
-  const name = 'TwinDesk-Store-' + pkg.version + '-' + arch + '.msix';
+  const name = 'Paimon-Store-' + pkg.version + '-' + arch + '.msix';
   console.log('Packaging the Store MSIX for ' + arch + '…');
   await builder.build({
     targets: builder.Platform.WINDOWS.createTarget('appx', builder.Arch[arch]),
     projectDir: WIN,
     config: {
       appId: 'org.macshare.windows',
-      productName: 'TwinDesk',
+      productName: 'Paimon',
       copyright: 'Copyright (C) 2026 inukaasith',
       electronVersion,
       // installer/appx: the Store's logos (from icon.png).
@@ -235,7 +235,7 @@ async function packStore(arch) {
       appx: {
         ...STORE_ID,
         applicationId: 'TwinDesk', // windows/storepkg.js AUMID
-        displayName: 'TwinDesk',
+        displayName: 'Paimon',
         backgroundColor: 'transparent',
         languages: ['en-US', 'pt-BR', 'ru-RU', 'tr-TR', 'zh-CN'],
         customManifestPath: path.join(__dirname, 'store-manifest.xml'),
@@ -247,14 +247,14 @@ async function packStore(arch) {
 }
 
 async function pack(arch) {
-  const name = (FULL_KVM ? 'TwinDesk-FullKVM-Setup-' : 'TwinDesk-Setup-') + pkg.version + (arch === 'x64' ? '' : '-' + arch) + '.exe';
+  const name = (FULL_KVM ? 'Paimon-FullKVM-Setup-' : 'Paimon-Setup-') + pkg.version + (arch === 'x64' ? '' : '-' + arch) + '.exe';
   console.log('Packaging ' + arch + '…');
   await builder.build({
     targets: builder.Platform.WINDOWS.createTarget('nsis', builder.Arch[arch]),
     projectDir: WIN,
     config: {
       appId: 'org.macshare.windows',
-      productName: 'TwinDesk',
+      productName: 'Paimon',
       copyright: 'Copyright (C) 2026 inukaasith',
       electronVersion,
       directories: { app: STAGE, output: path.join(WIN, 'dist') },
@@ -276,7 +276,7 @@ async function pack(arch) {
         uninstallerIcon: path.join(__dirname, 'icon.ico'),
         license: path.join(ROOT, 'LICENSE'),
         include: path.join(__dirname, FULL_KVM ? 'installer-fullkvm.nsh' : 'installer.nsh'),
-        shortcutName: 'TwinDesk',
+        shortcutName: 'Paimon',
         createDesktopShortcut: true,
         createStartMenuShortcut: true,
         runAfterFinish: true,
@@ -290,14 +290,14 @@ async function pack(arch) {
 // TwinDesk Portable: electron-builder's portable .exe, which unpacks the app each run (as the user:
 // Run as administrator gives it its full level, windows/portable.js).
 async function packPortable(arch) {
-  const name = 'TwinDesk-Portable-' + pkg.version + (arch === 'x64' ? '' : '-' + arch) + '.exe';
+  const name = 'Paimon-Portable-' + pkg.version + (arch === 'x64' ? '' : '-' + arch) + '.exe';
   console.log('Packaging TwinDesk Portable for ' + arch + '…');
   await builder.build({
     targets: builder.Platform.WINDOWS.createTarget('portable', builder.Arch[arch]),
     projectDir: WIN,
     config: {
       appId: 'org.macshare.windows',
-      productName: 'TwinDesk',
+      productName: 'Paimon',
       copyright: 'Copyright (C) 2026 inukaasith',
       electronVersion,
       directories: { app: STAGE, output: path.join(WIN, 'dist') },

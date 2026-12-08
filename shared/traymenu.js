@@ -87,7 +87,7 @@ function template(m) {
 function appMenu(m) {
   const t = m.t || ((text) => text);
   const app = {
-    label: 'TwinDesk',
+    label: 'Paimon',
     submenu: [
       { label: m.status, enabled: false },
       ...(m.again ? [m.again] : []),

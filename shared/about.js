@@ -18,7 +18,7 @@ const LINKS = {
   siteAndroid: 'https://twin-desk.vercel.app/#android',
 };
 
-const NAME = { darwin: 'TwinDesk for macOS', win32: 'TwinDesk for Windows', linux: 'TwinDesk for Linux' };
+const NAME = { darwin: 'Paimon for macOS', win32: 'Paimon for Windows', linux: 'Paimon for Linux' };
 const THANKS = { darwin: 'DeskPad (virtual display header, MIT)' };
 const ARCH = { x64: '64-bit Intel/AMD (x64)', arm64: 'ARM 64-bit (arm64)', ia32: '32-bit (x86)' };
 
@@ -50,7 +50,7 @@ function aboutInfo(app) {
   const v = process.versions;
   return {
     app: {
-      name: NAME[process.platform] || 'TwinDesk',
+      name: NAME[process.platform] || 'Paimon',
       thanks: THANKS[process.platform] || '',
       version: app.getVersion(),
       electron: v.electron || '',

@@ -9,16 +9,16 @@
 (function () {
   const t = (...a) => I18n.t(...a);
   const EDITIONS = {
-    std: ['TwinDesk', 'Standard',
+    std: ['Paimon', 'Standard',
       'Screens, mouse and keyboard, files, clipboard, phones, calls and notifications between your devices. Installed like any app, and it updates itself.'],
-    pro: ['TwinDesk Professional', 'Free',
+    pro: ['Paimon Professional', 'Free',
       'Everything in Standard, plus Login & UAC (the mouse and keyboard on the lock screen, admin prompts and the login screen), Biometric unlock and mesh managers. It adds a system service.'],
-    proLinux: ['TwinDesk Professional', 'Free',
+    proLinux: ['Paimon Professional', 'Free',
       'Everything in Standard, plus Login & admin (the mouse and keyboard on the lock screen, polkit prompts and the login screen), Biometric unlock and mesh managers. It adds a system service.'],
-    portable: ['TwinDesk Portable', 'Standard',
+    portable: ['Paimon Portable', 'Standard',
       'Standard in one .exe that runs without installing, from any folder or a USB drive. Calls’ sound is left out: it needs an install.'],
-    mac: ['TwinDesk for Mac', 'Everything',
-      'One edition with everything a Mac can do. Touch ID on this Mac can unlock TwinDesk Professional computers.'],
+    mac: ['Paimon for Mac', 'Everything',
+      'One edition with everything a Mac can do. Touch ID on this Mac can unlock Paimon Professional computers.'],
   };
   const LISTS = { win: ['std', 'pro', 'portable'], linux: ['std', 'proLinux'], mac: ['mac', 'pro'] }; // the Store's copy is Standard
 

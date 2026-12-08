@@ -1,9 +1,9 @@
 // TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE.
-// The tour for someone new to TwinDesk, and What's new after an update (Mac, Windows, Linux).
+// The tour for someone new to Paimon, and What's new after an update (Mac, Windows, Linux).
 //
 // The tour runs once, on the first start of a new install (an install that already paired something,
-// or kept anything in this window's storage, is not new): New to TwinDesk? → what it's for (another
-// computer, a phone) → which one → how to install TwinDesk there (drawn, with a QR code for a phone)
+// or kept anything in this window's storage, is not new): New to Paimon? → what it's for (another
+// computer, a phone) → which one → how to install Paimon there (drawn, with a QR code for a phone)
 // → how to connect (the real Connection page) → a demo device in the sidebar and the real pages of
 // what it does, each pointed at over the window. Skip is always there; after that it is only in
 // General › Tutorial (Tour.start). What's new (Tour.news): once per release that has a list, never
@@ -27,7 +27,7 @@
   // What's new, newest first: shown once when the app's version starts with `v` (3.1.0, 3.1.2…).
   const NEWS = [
     { v: '3.2', items: [
-      ['TwinDesk pop-ups', 'Pick TwinDesk’s own pop-ups for a phone’s notifications: Reply right there, the app’s buttons, pictures, a one-time code’s Copy and progress that fills in place. In Notifications › Showing here; the system’s stay the default.'],
+      ['Paimon pop-ups', 'Pick Paimon’s own pop-ups for a phone’s notifications: Reply right there, the app’s buttons, pictures, a one-time code’s Copy and progress that fills in place. In Notifications › Showing here; the system’s stay the default.'],
       ['Each app its own way', 'Show, No pop-ups or Hide for each phone app, pop-ups paused on a schedule, and codes copied by themselves, kept out of the clipboard’s history.'],
       ['Messages', 'Pictures of the people you write to, a search box, Delete, a choice of chat apps, and no more “Sending video…” chats.'],
       ['Albums in Photos', 'Your phone’s albums beside its photos, with covers and counts, and Open or Open with… for a photo.'],
@@ -44,10 +44,10 @@
       ['Arrange the sidebar', 'Put the pages in your own order, in General or by holding the sidebar.'],
       ['History that stays', 'The clipboard’s and notifications’ history kept across restarts, encrypted, for a day up to a year. Off until you turn it on.'],
       ['Touchpads and pinch', 'A Linux touchpad drives the other device with taps, scrolling and pinch, and pinching reaches Android phones from a Mac or Linux.'],
-      ['Updates install in place', 'Install now updates TwinDesk without a trip to the download page.'],
+      ['Updates install in place', 'Install now updates Paimon without a trip to the download page.'],
       ['Modules', 'Switch off the pages you don’t use in General › Modules. They aren’t even loaded.'],
-      ['TwinDesk iPhone', 'Install the iPhone app with your own Apple ID from this computer, and keep it refreshed. Opt in.'],
-      ['A tour of TwinDesk', 'For someone new: how to install it on the other device, connect, and what each page does. In General › Tutorial, in Multi-device too.'],
+      ['Paimon iPhone', 'Install the iPhone app with your own Apple ID from this computer, and keep it refreshed. Opt in.'],
+      ['A tour of Paimon', 'For someone new: how to install it on the other device, connect, and what each page does. In General › Tutorial, in Multi-device too.'],
       ['Hold a key to cross', 'Pick a key on the Mouse page: the pointer leaves this computer at the edge only while you hold it. On every computer, in Multi-device too.'],
       ['Emergency return', 'A shortcut that brings the mouse and keyboard home and turns sharing off, whatever the other computer is doing. Set it on the Mouse page.'],
     ], changes: [
@@ -68,10 +68,10 @@
       ['Search everywhere', 'Find any setting, shortcut or feature by what it does: the search button beside each page’s title, or {key}.'],
       ['Arrange the sidebar', 'Put the pages in your own order.'],
       ['History that stays', 'The clipboard’s and notifications’ history kept across restarts, encrypted, for a day up to a year. Off until you turn it on.'],
-      ['Updates install in place', 'Install now updates TwinDesk without a trip to the download page.'],
+      ['Updates install in place', 'Install now updates Paimon without a trip to the download page.'],
       ['Modules', 'Switch off the pages you don’t use in General › Modules. They aren’t even loaded.'],
-      ['TwinDesk iPhone', 'Install the iPhone app with your own Apple ID from this computer, and keep it refreshed. Opt in.'],
-      ['A tour of TwinDesk', 'For someone new: how to install it on the other device, connect, and what each page does. In General › Tutorial.'],
+      ['Paimon iPhone', 'Install the iPhone app with your own Apple ID from this computer, and keep it refreshed. Opt in.'],
+      ['A tour of Paimon', 'For someone new: how to install it on the other device, connect, and what each page does. In General › Tutorial.'],
     ] },
   ];
 
@@ -213,7 +213,7 @@
 
   const icon = () => el('span', { class: 'app-mark tour-icon' });
 
-  // A device with TwinDesk going onto it: the bar fills, the icon lands, a tick.
+  // A device with Paimon going onto it: the bar fills, the icon lands, a tick.
   function installArt(device, lines) {
     const screenEl = el('div', { class: 'tour-screen' }, [
       el('div', { class: 'tour-bar' }, [el('span')]),
@@ -343,13 +343,13 @@
     const welcome = () => {
       point(null);
       screen(card, {
-        kicker: t('Welcome to TwinDesk'),
-        title: t('New to TwinDesk? Let’s have a look.'),
-        text: t('A minute or two: how to put TwinDesk on your other device, connect it, and what you can do then. You can skip it at any time.'),
+        kicker: t('Welcome to Paimon'),
+        title: t('New to Paimon? Let’s have a look.'),
+        text: t('A minute or two: how to put Paimon on your other device, connect it, and what you can do then. You can skip it at any time.'),
         art: el('div', { class: 'tour-hero' }, [icon()]),
         choices: [
           { label: t('Skip'), go: end },
-          { label: t('Show me how TwinDesk works'), primary: true, go: use },
+          { label: t('Show me how Paimon works'), primary: true, go: use },
         ],
       });
     };
@@ -357,7 +357,7 @@
     const use = () => {
       point(null);
       screen(card, {
-        title: t('What will you mainly use TwinDesk for?'),
+        title: t('What will you mainly use Paimon for?'),
         text: t('You can connect both later. This only picks what the tour shows.'),
         back: welcome,
         stack: true,
@@ -390,35 +390,35 @@
       let s;
       if (os === 'iphone') {
         s = {
-          title: t('TwinDesk on the iPhone or iPad'),
+          title: t('Paimon on the iPhone or iPad'),
           text: t('Two ways, both free. With no app: on the same Wi-Fi, open Safari and type twindesk.local. Or the app, through AltStore (or SideStore), with more it can do.'),
           art: installArt('phone', [
             t('No app: Safari › twindesk.local'),
             t('The app: open our iPhone page there and tap Add to AltStore'),
-            t('Open TwinDesk and allow what it asks'),
+            t('Open Paimon and allow what it asks'),
           ]),
           extra: extraRow(qr(LINK.iphone, t('Scan with the iPhone’s camera for our iPhone page')), link(t('Open the iPhone page'), 'siteIphone')),
         };
       } else if (os === 'android') {
         s = {
-          title: t('TwinDesk on the Android phone'),
-          text: t('Download TwinDesk from our Android page on the phone and install it. Android asks once to allow installs from the browser.'),
+          title: t('Paimon on the Android phone'),
+          text: t('Download Paimon from our Android page on the phone and install it. Android asks once to allow installs from the browser.'),
           art: installArt('phone', [
             t('Scan the code, or open twin-desk.vercel.app'),
-            t('Download TwinDesk and install it'),
+            t('Download Paimon and install it'),
             t('Open it and allow what it asks'),
           ]),
           extra: extraRow(qr(LINK.android, t('Scan with the phone’s camera for our Android page')), link(t('Open the Android page'), 'siteAndroid')),
         };
       } else {
         const how = {
-          mac: [t('Download the Mac app (Apple silicon or Intel), or brew install --cask inukaasith/twindesk/twindesk'), t('Drag TwinDesk into Applications and open it'), t('Allow Accessibility and Screen Recording when it asks')],
-          win: [t('Download TwinDesk Setup (x64 or ARM)'), t('Run it: TwinDesk installs and opens'), t('Allow it through the firewall when Windows asks')],
-          linux: [t('Download the AppImage, .deb or the Arch package, or add our apt repository'), t('Install it, or make the AppImage executable'), t('Open TwinDesk')],
+          mac: [t('Download the Mac app (Apple silicon or Intel), or brew install --cask inukaasith/twindesk/twindesk'), t('Drag Paimon into Applications and open it'), t('Allow Accessibility and Screen Recording when it asks')],
+          win: [t('Download Paimon Setup (x64 or ARM)'), t('Run it: Paimon installs and opens'), t('Allow it through the firewall when Windows asks')],
+          linux: [t('Download the AppImage, .deb or the Arch package, or add our apt repository'), t('Install it, or make the AppImage executable'), t('Open Paimon')],
         }[os];
         s = {
-          title: t('TwinDesk on the {device}', { device: t(NAMES[os]) }),
-          text: t('On that computer, open twin-desk.vercel.app and download TwinDesk. It’s the same app as this one.'),
+          title: t('Paimon on the {device}', { device: t(NAMES[os]) }),
+          text: t('On that computer, open twin-desk.vercel.app and download Paimon. It’s the same app as this one.'),
           art: installArt('laptop', how),
           extra: extraRow(link(t('Open the download page'), 'siteDownload')),
         };
@@ -437,13 +437,13 @@
           title: t('Then pair them, once'),
           text: phone
             ? (a.os === 'iphone'
-              ? t('Keep both on the same Wi-Fi. Open TwinDesk on the iPhone (or twindesk.local in Safari) and pick this computer, or scan the QR code on this page. Check that both show the same code.')
-              : t('Keep both on the same Wi-Fi, or plug the phone in with a cable. Open TwinDesk on the phone and tap this computer, or scan the QR code on this page. Check that both show the same code.'))
-            : t('Open TwinDesk on both. The other computer shows up here as Nearby: click it, and check that both show the same code. No shared Wi-Fi? A cable or Bluetooth works too.'),
+              ? t('Keep both on the same Wi-Fi. Open Paimon on the iPhone (or twindesk.local in Safari) and pick this computer, or scan the QR code on this page. Check that both show the same code.')
+              : t('Keep both on the same Wi-Fi, or plug the phone in with a cable. Open Paimon on the phone and tap this computer, or scan the QR code on this page. Check that both show the same code.'))
+            : t('Open Paimon on both. The other computer shows up here as Nearby: click it, and check that both show the same code. No shared Wi-Fi? A cable or Bluetooth works too.'),
           extra: (MESH() || a.os === 'android') ? el('div', {}, [
             MESH() ? el('p', { class: 'hint', text: t('In Multi-device you pair each one the same way, and every computer and phone you pair is in the sidebar at once.') }) : null,
             // Banking apps (the phone's General › Banking apps): many refuse to open with debugging on.
-            a.os === 'android' ? el('p', { class: 'hint', text: t('A banking app won’t open with debugging on? Pick it in the phone’s General › Banking apps: when it opens, TwinDesk turns debugging off and closes, and opening TwinDesk turns it back on.') }) : null,
+            a.os === 'android' ? el('p', { class: 'hint', text: t('A banking app won’t open with debugging on? Pick it in the phone’s General › Banking apps: when it opens, Paimon turns debugging off and closes, and opening Paimon turns it back on.') }) : null,
           ].filter(Boolean)) : null,
           art: connectArt(phone ? 'laptop' : 'laptop', phone ? 'phone' : 'laptop'),
           back: install,
@@ -519,7 +519,7 @@
     point(null);
     const key = MAC ? '⌘K' : 'Ctrl K';
     screen(card, {
-      kicker: t('TwinDesk {version}', { version: version && version.startsWith(n.v) ? version : n.v }),
+      kicker: t('Paimon {version}', { version: version && version.startsWith(n.v) ? version : n.v }),
       title: t('What’s new'),
       wide: true,
       extra: el('div', { class: 'tour-news-wrap' }, [
@@ -533,8 +533,8 @@
 
   // ---- once, at start ---------------------------------------------------------------------------
 
-  // Someone who already used TwinDesk: anything paired, or anything this window keeps. Not phones
-  // merely seen nearby: a new install on a network where phones run TwinDesk sees them at once, and
+  // Someone who already used Paimon: anything paired, or anything this window keeps. Not phones
+  // merely seen nearby: a new install on a network where phones run Paimon sees them at once, and
   // skipped the welcome for it.
   const used = (s) => {
     let kept = 0;

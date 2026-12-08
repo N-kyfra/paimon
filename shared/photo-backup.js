@@ -118,7 +118,7 @@ class PhotoBackup extends EventEmitter {
   }
 
   folderOf(c) {
-    return c.folder && path.isAbsolute(c.folder) ? c.folder : path.join(this.opts.pictures, 'TwinDesk', folderName(c.name, 'Phone'));
+    return c.folder && path.isAbsolute(c.folder) ? c.folder : path.join(this.opts.pictures, 'Paimon', folderName(c.name, 'Phone'));
   }
 
   // The phone can (its app says media.backup) and the link isn't Bluetooth.

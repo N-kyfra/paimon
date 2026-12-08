@@ -14,7 +14,7 @@ UI.notifShowCard = () => {
   const set = (p) => api.setNotifs(p);
   const mac = /Mac/.test(navigator.platform || navigator.userAgent);
 
-  const style = UI.segmented([{ value: 'twindesk', label: t('TwinDesk') }, { value: 'system', label: t('System') }, { value: 'none', label: t('None') }], (v) => set({ style: v }));
+  const style = UI.segmented([{ value: 'twindesk', label: t('Paimon') }, { value: 'system', label: t('System') }, { value: 'none', label: t('None') }], (v) => set({ style: v }));
   const styleRow = UI.row(t('Pop-ups'), '', [style.el]);
   // TwinDesk's pop-ups as a card in the corner, or a capsule at the top centre (#355).
   const look = UI.segmented([{ value: 'card', label: t('Card') }, { value: 'capsule', label: t('Capsule') }], (v) => set({ look: v }));

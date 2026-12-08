@@ -114,7 +114,7 @@ class Apps {
   }
 
   get startDir() {
-    return path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'TwinDesk Apps');
+    return path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Paimon Apps');
   }
 
   _lnk(name) {
@@ -154,7 +154,7 @@ class Apps {
       return false;
     }
     if (tell) {
-      this.message = a.name + ' is in Start › TwinDesk Apps. Right-click it there to pin it to Start or the taskbar.';
+      this.message = a.name + ' is in Start › Paimon Apps. Right-click it there to pin it to Start or the taskbar.';
       this.onChange();
     }
     return true;

@@ -19,8 +19,8 @@ UI.tab({
     const t = (...args) => I18n.t(...args);
     const note = UI.note('warn', '', { literal: true });
     const appMessage = (message, apps = []) => {
-      const suffix = ' is in Start › TwinDesk Apps. Right-click it there to pin it to Start or the taskbar.';
-      if (message.endsWith(suffix)) return t('{app} is in Start › TwinDesk Apps. Right-click it there to pin it to Start or the taskbar.', { app: message.slice(0, -suffix.length) });
+      const suffix = ' is in Start › Paimon Apps. Right-click it there to pin it to Start or the taskbar.';
+      if (message.endsWith(suffix)) return t('{app} is in Start › Paimon Apps. Right-click it there to pin it to Start or the taskbar.', { app: message.slice(0, -suffix.length) });
       const app = apps.slice().sort((a, b) => b.name.length - a.name.length).find((a) => message.startsWith('Couldn’t add ' + a.name + ' to Start: '));
       if (app) return t('Couldn’t add {app} to Start: {error}', { app: app.name, error: message.slice(('Couldn’t add ' + app.name + ' to Start: ').length) });
       if (message.startsWith('Couldn’t open ')) return t('Couldn’t open {detail}', { detail: message.slice('Couldn’t open '.length) });

@@ -148,7 +148,7 @@ class NotifPop {
     w.capsule = this._capsule();
     const win = new BrowserWindow({
       width: w.capsule ? CW : W, height: w.h, show: false, frame: false, resizable: false, minimizable: false, maximizable: false,
-      fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, title: 'TwinDesk', hasShadow: !w.capsule,
+      fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, title: 'Paimon', hasShadow: !w.capsule,
       ...(w.capsule ? { transparent: true, backgroundColor: '#00000000' } : { backgroundColor: nativeTheme.shouldUseDarkColors ? '#2a2a2c' : '#ffffff' }),
       webPreferences: { preload: path.join(__dirname, 'preload-notifpop.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
     });

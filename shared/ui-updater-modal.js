@@ -124,7 +124,7 @@
     const icon = document.createElement('div');
     icon.className = 'updater-icon';
     icon.setAttribute('role', 'img');
-    icon.setAttribute('aria-label', t('TwinDesk icon'));
+    icon.setAttribute('aria-label', t('Paimon icon'));
 
     const titleBox = document.createElement('div');
     titleBox.className = 'updater-title-box';

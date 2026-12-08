@@ -29,10 +29,10 @@ UI.tab({
       });
       return card;
     };
-    const nameEl = el('div', { class: 'about-name', text: 'TwinDesk', attrs: { 'data-literal': '' } });
+    const nameEl = el('div', { class: 'about-name', text: 'Paimon', attrs: { 'data-literal': '' } });
     const verEl = el('div', { class: 'about-ver', attrs: { 'data-literal': '' } });
     const hero = el('div', { class: 'card about-hero keep-on' }, [
-      el('div', { class: 'about-icon', attrs: { role: 'img', 'aria-label': I18n.t('TwinDesk icon') } }),
+      el('div', { class: 'about-icon', attrs: { role: 'img', 'aria-label': I18n.t('Paimon icon') } }),
       nameEl,
       verEl,
       el('div', { class: 'about-tag', text: I18n.t('All your computers and phones as one desk') }),
@@ -45,7 +45,7 @@ UI.tab({
     const updUnskip = UI.button(I18n.t('Don’t skip'), () => api.unskipUpdate && api.unskipUpdate(), 'small');
     const updGet = UI.button(I18n.t('Download'), () => api.openUpdate(), 'small primary'); // Install now where this copy updates in place
     const updWeb = UI.button(I18n.t('Download'), () => api.openLink('releases'), 'small'); // the release on GitHub, beside Install now
-    const updRow = UI.row('TwinDesk', '', [updStatus, updNotes, updUnskip, updGet, updWeb, updCheck], { literal: true });
+    const updRow = UI.row('Paimon', '', [updStatus, updNotes, updUnskip, updGet, updWeb, updCheck], { literal: true });
     const updAuto = UI.switch((v) => api.setUpdates({ auto: v }), { label: I18n.t('Check for updates automatically') });
     // Install updates by themselves (shared/selfupdate.js), where this copy can update in place.
     const updInstall = UI.switch((v) => api.setUpdates({ install: v }), { label: I18n.t('Install updates automatically') });
@@ -85,7 +85,7 @@ UI.tab({
     return (s) => {
       if (editions) editions.render(s);
       const a = s.about || { app: {}, pc: {} };
-      nameEl.textContent = a.app.name || 'TwinDesk';
+      nameEl.textContent = a.app.name || 'Paimon';
       verEl.textContent = I18n.t('Version {version}', { version: a.app.version || s.version || '' });
       thanksRow.setHint(a.app.thanks || '');
       thanksRow.hidden = !a.app.thanks;

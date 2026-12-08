@@ -146,7 +146,7 @@ UI.tab({
         media.el,
       ]),
       UI.card(t('Language'), [
-        UI.row(t('Language'), t('Some pages are still in English. Changing the language restarts TwinDesk.'), [language]),
+        UI.row(t('Language'), t('Some pages are still in English. Changing the language restarts Paimon.'), [language]),
       ]),
       UI.card(t('Tutorial'), [
         UI.row(t('Tour of TwinDesk'), t('How to install TwinDesk on your other device, connect it, and what each page does.'), [UI.button(t('Show the tour'), () => window.Tour && Tour.start(), 'small')]),

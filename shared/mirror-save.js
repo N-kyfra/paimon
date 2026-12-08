@@ -1,6 +1,6 @@
 // TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE.
 // The phone window's Screenshot and Record (shared/mirror-rail.js), the app's side: a screenshot is
-// copied and saved in Pictures › TwinDesk; a recording is written to Movies (Videos) › TwinDesk as
+// copied and saved in Pictures › Paimon; a recording is written to Movies (Videos) › Paimon as
 // its parts come, and shown in the file manager when it ends. One per window at a time.
 //
 //   const saver = new MirrorSave({ electron, popup });
@@ -33,7 +33,7 @@ class MirrorSave {
     // 'videos' is ~/Movies on a Mac: Electron has no 'movies' (asking for it threw, so recordings
     // landed in ~/TwinDesk).
     try { base = app.getPath(kind === 'shot' ? 'pictures' : 'videos'); } catch (_) { base = app.getPath('home'); }
-    const dir = path.join(base, 'TwinDesk');
+    const dir = path.join(base, 'Paimon');
     fs.mkdirSync(dir, { recursive: true });
     return dir;
   }

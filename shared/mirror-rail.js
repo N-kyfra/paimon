@@ -43,8 +43,8 @@
     const t = (k) => (i18n && i18n.t ? i18n.t(k) : k);
     const phone = kind === 'screen' || kind === 'app';
     const LIST = [
-      { k: 'shot', title: 'Screenshot (copied, and saved in Pictures › TwinDesk)' },
-      { k: 'rec', title: 'Record (saved in Movies › TwinDesk)' },
+      { k: 'shot', title: 'Screenshot (copied, and saved in Pictures › Paimon)' },
+      { k: 'rec', title: 'Record (saved in Movies › Paimon)' },
       ...(phone ? [
         { k: 'volumeUp', title: 'Volume up' },
         { k: 'volumeDown', title: 'Volume down' },
