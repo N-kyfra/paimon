@@ -64,7 +64,7 @@ class MirrorSave {
     try {
       const file = this._unique(this.folder('shot'), `${this.name()} ${stamp()}`, 'png');
       fs.writeFileSync(file, buf);
-      this.popup('Screenshot copied, and saved in {folder}', { folder: path.basename(path.dirname(path.dirname(file))) + ' › TwinDesk' });
+      this.popup('Screenshot copied, and saved in {folder}', { folder: path.basename(path.dirname(path.dirname(file))) + ' › Paimon' });
     } catch (e) {
       this.popup('Screenshot copied (not saved: {error})', { error: e.message });
     }
@@ -98,7 +98,7 @@ class MirrorSave {
     try { fs.closeSync(r.fd); } catch (_) {}
     if (!r.bytes) { try { fs.rmSync(r.file, { force: true }); } catch (_) {} return; }
     if (error) this.popup('Recording stopped: {error}', { error });
-    else this.popup('Recording saved in {folder}', { folder: path.basename(path.dirname(path.dirname(r.file))) + ' › TwinDesk' });
+    else this.popup('Recording saved in {folder}', { folder: path.basename(path.dirname(path.dirname(r.file))) + ' › Paimon' });
     try { this.e.shell.showItemInFolder(r.file); } catch (_) {}
   }
 

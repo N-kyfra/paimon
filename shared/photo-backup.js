@@ -1,6 +1,6 @@
 // TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE.
 // Photo backup (Photos › settings, Mac, Windows and Linux, off by default): the albums picked on a
-// phone are copied into a folder here, each album in a folder of its own (Pictures/TwinDesk/<phone>/
+// phone are copied into a folder here, each album in a folder of its own (Pictures/Paimon/<phone>/
 // <album> unless another folder is chosen), photos and, if picked, videos. Optional, also off: an
 // item removed on the phone goes to this computer's Trash too (only a file this backup made and
 // that wasn't changed here). Nothing else is ever deleted, and nothing here is sent to the phone.

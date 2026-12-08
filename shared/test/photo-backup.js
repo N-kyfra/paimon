@@ -77,11 +77,11 @@ const settle = (b) => new Promise((resolve) => {
   assert.strictEqual(a.backup.view.videos, false);
   assert.strictEqual(a.backup.view.deletes, false);
 
-  // On with one album, photos only: IMG_1 copied into Pictures/TwinDesk/Pixel/Camera, the video not.
+  // On with one album, photos only: IMG_1 copied into Pictures/Paimon/Pixel/Camera, the video not.
   await a.backup.act({ a: 'set', albums: { 10: 'Camera' } });
   await a.backup.act({ a: 'set', on: true });
   await settle(a.backup);
-  const cam = path.join(pictures, 'TwinDesk', 'Pixel', 'Camera');
+  const cam = path.join(pictures, 'Paimon', 'Pixel', 'Camera');
   assert.ok(fs.existsSync(path.join(cam, 'IMG_1.jpg')), 'copied into the album folder');
   assert.ok(!fs.existsSync(path.join(cam, 'VID_2.mp4')), 'videos off: not copied');
   assert.ok(!a.sent.some((m) => m.t === T.MEDIA_INDEX && m.album === '20'), 'an album not picked is never listed');
@@ -118,7 +118,7 @@ const settle = (b) => new Promise((resolve) => {
   const c2 = world();
   await c2.backup.act({ a: 'set', on: true, deletes: true, albums: { 10: 'Camera', 20: 'Screenshots' } });
   await settle(c2.backup);
-  const shot = path.join(pictures, 'TwinDesk', 'Pixel', 'Screenshots', 'shot.png');
+  const shot = path.join(pictures, 'Paimon', 'Pixel', 'Screenshots', 'shot.png');
   assert.ok(fs.existsSync(shot), 'the second album too, in its own folder');
   c2.library['20'] = [];
   fs.appendFileSync(path.join(cam, 'IMG_1.jpg'), 'changed here');
