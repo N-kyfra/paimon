@@ -156,7 +156,8 @@ private enum class Tab(val title: String, val icon: ImageVector, val colors: Lis
     Cursor("Mouse", Ico.cursor, grad(0xFFFFB340, 0xFFFF9500), "Input"),
     Keyboard("Keyboard", Ico.keyboard, grad(0xFFD1D1D6, 0xFF8E8E93), "Input"),
     Remote("Remote", Ico.remote, grad(0xFFBF5AF2, 0xFF8944AB), "Input"),
-    Deck("Deck", Ico.deck, grad(0xFFBF5AF2, 0xFF5E5CE6), "Input"), // only while the computer offers it (Deck.kt)
+    Gamepad("Gamepad", Ico.gamepad, grad(0xFFBF5AF2, 0xFF8944AB), "Input"), // the gamepad page, full screen (RemoteActivity)
+    Deck("Deck", Ico.deck, grad(0xFFBF5AF2, 0xFF5E5CE6), "Input"), // always there; its page says to connect (Deck.kt)
     Clipboard("Clipboard", Ico.clipboard, grad(0xFF64D2FF, 0xFF30B0C7), "Share"),
     Notifications("Notifications", Ico.bell, grad(0xFFFF6961, 0xFFFF3B30), "Share"),
     Files("Files", Ico.files, grad(0xFF64D2FF, 0xFF0A84FF), "Share"),
@@ -188,7 +189,7 @@ private fun peerShown(core: Core, t: Tab): Boolean {
         Tab.Sound -> p.can("sound")
         Tab.Activity -> p.can("clip") || p.can("notifs") || p.can("files")
         Tab.Remote -> p.can("trackpad") // a TwinDesk TV: its trackpad (PeerUi TvPad)
-        else -> false // Calls, Mouse, Keyboard, Remote, ReZume, Media, Camera: a computer's
+        else -> false // Calls, Mouse, Keyboard, Remote, Gamepad, ReZume, Media, Camera: a computer's
     }
 }
 
@@ -204,8 +205,8 @@ private fun bottom(core: Core): List<Tab> = NavOrder.load(core.store)?.let { s -
     else -> listOf(Tab.Connection, Tab.Screen, Tab.Files, Tab.Clipboard)
 }
 // Overview only while connected (elsewhere, Connection shows); with a phone, only what it can do.
+// The Deck is always there: its page says to connect when it can't reach a computer.
 private fun shown(core: Core, t: Tab) = core.moduleOn(t.name.lowercase()) && // General › Modules (Modules.kt)
-    (t != Tab.Deck || (core.host != null && core.deck.offered)) && // the computer has the Deck on
     if (peerMode(core)) peerShown(core, t) else t != Tab.Overview || core.host != null
 
 // The sidebar's green dot: the page's feature is on.
@@ -558,6 +559,7 @@ private fun Page(core: Core, v: Int, resumed: Int, tab: Tab, modifier: Modifier)
                 Tab.Cursor -> CursorPage(core, v)
                 Tab.Keyboard -> KeyboardPage(core, v)
                 Tab.Remote -> RemotePage(core, v)
+                Tab.Gamepad -> GamepadPage(core)
                 Tab.Deck -> DeckPage(core, v)
                 Tab.Clipboard -> ClipboardPage(core, v)
                 Tab.Notifications -> NotificationsPage(core, v + resumed)
@@ -1544,6 +1546,22 @@ private fun RemotePage(core: Core, v: Int) {
             else -> tr("Over Wi-Fi, the response time is shown at the top of the app. For games, USB is fastest.")
         },
     )
+}
+
+// The Gamepad page: the phone held sideways as a controller (RemoteActivity's gamepad page), opened
+// from here at once; coming back, Open again.
+@Composable
+private fun GamepadPage(core: Core) {
+    val ctx = LocalContext.current
+    val open = { ctx.startActivity(Intent(ctx, RemoteActivity::class.java).putExtra("mode", "gamepad")) }
+    var once by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (!once) { once = true; open() } }
+    PageHead(tr("Gamepad"), tr("Hold the phone sideways like a controller. The left stick acts as WASD and the right stick as the mouse. Customise buttons with Keys."))
+    MacCard {
+        MacRow(tr("Gamepad"), "", first = true) {
+            Primary(tr("Open")) { open() }
+        }
+    }
 }
 
 // As a Bluetooth gamepad (BtPad.kt): any computer, the Mac too, no driver and no TwinDesk there.
