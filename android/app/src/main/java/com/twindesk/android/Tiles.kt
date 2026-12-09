@@ -176,7 +176,7 @@ fun TilesCard(core: Core) {
         Def("sound", tr("Sound"), Ico.audio, g(0xFFFF6482, 0xFFFF2D55), on = { core.sync.get("audio", "in") }, state = { if (core.sync.get("audio", "in")) tr("Playing here") else tr("{name}’s sound", "name" to name) }) { page("Sound") },
         Def("camera", tr("Webcam"), Ico.camera, g(0xFFBF5AF2, 0xFF8944AB), on = { core.adb.camera.on }, state = { tr("This camera on {name}", "name" to name) }) { page("Camera") },
         Def("mouse", tr("Mouse"), Ico.cursor, g(0xFFFFB340, 0xFFFF9500), state = { tr("{name}’s mouse here", "name" to name) }) { page("Cursor") },
-        Def("deck", tr("Open Deck"), Ico.deck, g(0xFFBF5AF2, 0xFF5E5CE6), has = { core.deck.offered && core.moduleOn("deck") }, state = { tr("Full screen") }) { DeckActivity.open(ctx) },
+        Def("deck", tr("Open Deck"), Ico.deck, g(0xFFBF5AF2, 0xFF5E5CE6), has = { core.moduleOn("deck") }, state = { tr("Full screen") }) { DeckActivity.open(ctx) },
         // Shared straight from here (their pages have the details).
         Def("camShare", tr("Share camera"), Ico.camera, g(0xFF5EE07A, 0xFF30B94D), has = { core.adb.paired || core.adb.known || core.adb.camera.on },
             on = { core.adb.camera.on }, state = { if (core.adb.camera.on) tr("On {name}", "name" to name) else tr("Off") }) { core.adb.cameraOnComputer(!core.adb.camera.on) },

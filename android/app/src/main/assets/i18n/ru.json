@@ -1455,5 +1455,6 @@
   "Android is blocking Paimon from your Wi-Fi network, so computers only find this device over Bluetooth. In Permissions, set Nearby devices to Allow.": "Android блокирует Paimon доступ к вашей сети Wi-Fi, поэтому компьютеры находят это устройство только по Bluetooth. В разделе «Разрешения» установите для «Устройства поблизости» значение «Разрешить».",
   "Android is blocking Paimon from your Wi-Fi network. Set Nearby devices to Allow": "Android блокирует Paimon доступ к вашей сети Wi-Fi. Установите для «Устройства поблизости» значение «Разрешить»",
   "Reverse touchpad scrolling": "Обратная прокрутка тачпада",
-  "Scroll the other way: fingers down scroll down, as a mouse wheel": "Прокрутка в другую сторону: пальцы вниз — прокрутка вниз, как колёсиком мыши"
+  "Scroll the other way: fingers down scroll down, as a mouse wheel": "Прокрутка в другую сторону: пальцы вниз — прокрутка вниз, как колёсиком мыши",
+  "Connect to your computer to see the Deck.": "Подключитесь к компьютеру, чтобы увидеть Deck."
 }
