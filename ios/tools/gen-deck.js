@@ -26,7 +26,7 @@ const SF = {
   cut: 'scissors', paste: 'doc.on.clipboard.fill', send: 'paperplane.fill', left: 'arrow.left', right: 'arrow.right', up: 'arrow.up', down: 'arrow.down',
   maximize: 'arrow.up.left.and.arrow.down.right', minimize: 'minus', display: 'display', grid: 'square.grid.2x2.fill', star: 'star.fill',
   bolt: 'bolt.fill', bell: 'bell.fill', bellOff: 'bell.slash.fill', record: 'record.circle', broadcast: 'dot.radiowaves.left.and.right',
-  agent: 'sparkles', gauge: 'gauge.medium', build: 'hammer.fill', sliders: 'slider.horizontal.3', search: 'magnifyingglass', none: 'minus',
+  agent: 'sparkles', gauge: 'gauge.medium', build: 'hammer.fill', sliders: 'slider.horizontal.3', search: 'magnifyingglass', gamepad: 'gamecontroller', none: 'minus',
 };
 
 function make() {

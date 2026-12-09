@@ -117,6 +117,7 @@ object DeckCatalog {
         Entry("nav.prev", "deck", mapOf("" to "Previous page"), mapOf("" to "Opens the previous page."), "{\"k\":\"nav\",\"what\":\"prev\"}", "", false, true, false),
         Entry("nav.nextspace", "deck", mapOf("" to "Next space"), mapOf("" to "Opens the next space."), "{\"k\":\"nav\",\"what\":\"nextspace\"}", "", false, true, false),
         Entry("nav.prevspace", "deck", mapOf("" to "Previous space"), mapOf("" to "Opens the previous space."), "{\"k\":\"nav\",\"what\":\"prevspace\"}", "", false, true, false),
+        Entry("nav.gamepad", "deck", mapOf("" to "Gamepad"), mapOf("" to "Opens the gamepad full screen, with the exit held down."), "{\"k\":\"nav\",\"what\":\"gamepad\"}", "", false, true, false),
         Entry("none", "deck", mapOf("" to "Label only"), mapOf("" to "A tile that does nothing, for a heading or a gap."), "{\"k\":\"none\"}", "", false, true, false),
     )
     // The entry an action came from (its kind, and its step when the entry has one).
@@ -199,6 +200,7 @@ object DeckCatalog {
         "build" to "M14 3.5l6.5 6.5-2.5 2.5L11.5 6zM12.8 7.3L3.9 16.2a1.5 1.5 0 0 0 0 2.1l1.8 1.8a1.5 1.5 0 0 0 2.1 0l8.9-8.9",
         "sliders" to "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
         "search" to "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20",
+        "gamepad" to "M7.5 9h9a4 4 0 0 1 3.9 4.9l-.8 3.3a2.2 2.2 0 0 1-3.9.9L14 16.5h-4l-1.7 1.6a2.2 2.2 0 0 1-3.9-.9l-.8-3.3A4 4 0 0 1 7.5 9zM8 12v3M6.5 13.5h3M15.5 12.5h.01M17.5 14.5h.01",
         "none" to "M6.5 12h11",
     )
     private val cache = HashMap<String, ImageVector>()
@@ -207,7 +209,7 @@ object DeckCatalog {
         val d = PATHS[name] ?: return null
         return cache.getOrPut(name) { icon(name, d, name == "play" || name == "stop") }
     }
-    val SYMBOLS = listOf("play", "pause", "next", "prev", "stop", "volume", "volumeDown", "mute", "mic", "micOff", "speaker", "headphones", "bluetooth", "sun", "sunDim", "moon", "clock", "cpu", "memory", "thermo", "lock", "record", "broadcast", "sleep", "power", "desktop", "windows", "switcher", "camera", "crop", "keyboard", "command", "text", "macro", "globe", "app", "folder", "terminal", "copy", "cut", "paste", "send", "left", "right", "up", "down", "maximize", "minimize", "display", "grid", "star", "bolt", "bell", "bellOff", "agent", "gauge", "build", "sliders", "search")
+    val SYMBOLS = listOf("play", "pause", "next", "prev", "stop", "volume", "volumeDown", "mute", "mic", "micOff", "speaker", "headphones", "bluetooth", "sun", "sunDim", "moon", "clock", "cpu", "memory", "thermo", "lock", "record", "broadcast", "sleep", "power", "desktop", "windows", "switcher", "camera", "crop", "keyboard", "command", "text", "macro", "globe", "app", "folder", "terminal", "copy", "cut", "paste", "send", "left", "right", "up", "down", "maximize", "minimize", "display", "grid", "star", "bolt", "bell", "bellOff", "agent", "gauge", "build", "sliders", "search", "gamepad")
 
     // The symbol a tile shows when it has none of its own (shared/deck-model.js symbolOf).
     fun symbolOf(a: JSONObject?): String {
@@ -234,7 +236,7 @@ object DeckCatalog {
             "win" -> when (w) { "left" -> "left"; "right" -> "right"; "top" -> "up"; "bottom" -> "down"; "max" -> "maximize"; "center" -> "grid"; "min" -> "minimize"; "full" -> "maximize"; "tl" -> "grid"; "tr" -> "grid"; "bl" -> "grid"; "br" -> "grid"; "third1" -> "grid"; "third2" -> "grid"; "third3" -> "grid"; "nextdisplay" -> "display"; "close" -> "none"; else -> "left" }
             "clip" -> when (w) { "copy" -> "copy"; "cut" -> "cut"; "paste" -> "paste"; "send" -> "send"; else -> "copy" }
             "obs" -> when (w) { "record" -> "record"; "pause" -> "pause"; "stream" -> "broadcast"; "replay" -> "star"; "vcam" -> "camera"; "scene" -> "display"; "mute" -> "mic"; else -> "record" }
-            "nav" -> when (w) { "page" -> "grid"; "space" -> "windows"; "next" -> "right"; "prev" -> "left"; "nextspace" -> "down"; "prevspace" -> "up"; else -> "grid" }
+            "nav" -> when (w) { "page" -> "grid"; "space" -> "windows"; "next" -> "right"; "prev" -> "left"; "nextspace" -> "down"; "prevspace" -> "up"; "gamepad" -> "gamepad"; else -> "grid" }
             "widget" -> when (w) { "clock" -> "clock"; "media" -> "play"; "cpu" -> "cpu"; "ram" -> "memory"; "temp" -> "thermo"; "mixer" -> "sliders"; "agents" -> "agent"; "quota" -> "gauge"; "build" -> "build"; else -> "clock" }
             "none" -> "none"
             else -> "none"

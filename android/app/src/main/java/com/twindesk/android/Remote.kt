@@ -8,8 +8,12 @@ package com.twindesk.android
 
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -20,6 +24,7 @@ class Remote(core: Core) : Feature(core) {
     @Volatile var allowed: Boolean? = null; private set // the computer's last answer; null: not asked yet (or no answer)
     @Volatile var why = ""; private set // why it doesn't take it now (the computer says), "" when it does
     @Volatile var active = false; private set // RemoteActivity is in front
+    @Volatile var locked = false; private set // the gamepad opened from the Deck: leaving it takes a held Back
     private var host: WebHost? = null
     private var mode = "pad"
     @Volatile private var ble: Boolean? = null // what the page was last told (through Bluetooth it sends moves less often)
@@ -64,6 +69,7 @@ class Remote(core: Core) : Feature(core) {
         ble = core.link.ble
         return msg("opts", "mode" to mode, "name" to (core.host?.name ?: tr("the computer")), "me" to core.store.deviceName, "connected" to (core.host != null),
             "os" to (core.host?.os ?: ""), "ble" to core.link.ble, "speed" to speed.toDouble(), "tap" to tapClick, "flip" to flipScroll, "smooth" to smooth, "pad" to padMap(), "layout" to layout(),
+            "locked" to locked, // opened from the Deck: the page asks a held press to close
             "bt" to (core.btPadMade && core.btPad.connected), "btName" to (if (core.btPadMade) core.btPad.hostName else ""),
             // The gamepad's Keys: its controls and what each can press.
             "controls" to org.json.JSONArray(CONTROLS.map { org.json.JSONArray(listOf(it.first, it.second)) }),
@@ -89,9 +95,10 @@ class Remote(core: Core) : Feature(core) {
 
     private fun hello() { if (core.link.connected) core.send(msg(Proto.T.REMOTE_HELLO)) }
 
-    fun attach(h: WebHost, mode: String) {
+    fun attach(h: WebHost, mode: String, locked: Boolean = false) {
         host = h
         this.mode = mode
+        this.locked = locked
         active = true
         h.post(opts())
         allowed?.let { h.post(msg(Proto.T.REMOTE_STATE, "allowed" to it)) }
@@ -103,6 +110,7 @@ class Remote(core: Core) : Feature(core) {
         if (host !== h) return
         host = null
         active = false
+        locked = false
         if (core.link.connected) core.send(msg(Proto.T.REMOTE_RELEASE))
         core.changed()
     }
@@ -173,10 +181,24 @@ class Remote(core: Core) : Feature(core) {
 class RemoteActivity : ComponentActivity() {
     private var host: WebHost? = null
     private var mode = "pad"
+    // Opened from the Deck's Gamepad tile: no accidental way out. The ✕ is held down (remote.js)
+    // and Back is too: held for HOLD_MS, or pressed twice for a gesture Back no key event reaches.
+    private var locked = false
+    private var backAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = when (val m = intent.getStringExtra("mode")) { "gamepad", "voice", "air", "present" -> m; else -> "pad" }
+        locked = mode == "gamepad" && intent.getBooleanExtra("locked", false)
+        if (locked) onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            private var last = 0L
+            override fun handleOnBackPressed() {
+                val now = SystemClock.uptimeMillis()
+                if (now - last < 2000) { finish(); return }
+                last = now
+                Toast.makeText(this@RemoteActivity, tr("Hold Back to leave the gamepad"), Toast.LENGTH_SHORT).show()
+            }
+        })
         if (mode == "gamepad") requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Voice typing keeps the system bars, and the page sits inside them and above the keyboard
@@ -215,7 +237,19 @@ class RemoteActivity : ComponentActivity() {
     }
 
     // The presentation remote: the volume keys go back (up) and forward (down) a slide, as on a clicker.
+    // The locked gamepad: Back leaves only held down.
     override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        if (locked && e.keyCode == KeyEvent.KEYCODE_BACK) {
+            when (e.action) {
+                KeyEvent.ACTION_DOWN -> { if (e.repeatCount == 0) backAt = SystemClock.uptimeMillis(); return true }
+                KeyEvent.ACTION_UP -> {
+                    if (SystemClock.uptimeMillis() - backAt >= HOLD_MS) finish()
+                    else Toast.makeText(this, tr("Hold Back to leave the gamepad"), Toast.LENGTH_SHORT).show()
+                    return true
+                }
+                else -> return true
+            }
+        }
         val dir = when (e.keyCode) { android.view.KeyEvent.KEYCODE_VOLUME_UP -> 1; android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> -1; else -> 0 }
         if (mode != "present" || dir == 0) return super.dispatchKeyEvent(e)
         if (e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0) host?.post(JSONObject().put("t", "volkey").put("dir", dir))
@@ -224,7 +258,7 @@ class RemoteActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        host?.let { Core.get(this).remote.attach(it, mode) }
+        host?.let { Core.get(this).remote.attach(it, mode, locked) }
     }
 
     override fun onStop() {
@@ -237,4 +271,6 @@ class RemoteActivity : ComponentActivity() {
         host = null
         super.onDestroy()
     }
+
+    companion object { private const val HOLD_MS = 1200L }
 }

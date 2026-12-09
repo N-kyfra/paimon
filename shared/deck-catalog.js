@@ -135,6 +135,7 @@
     e('deck', 'Previous page', 'Opens the previous page.', { k: 'nav', what: 'prev' }, { device: true }),
     e('deck', 'Next space', 'Opens the next space.', { k: 'nav', what: 'nextspace' }, { device: true }),
     e('deck', 'Previous space', 'Opens the previous space.', { k: 'nav', what: 'prevspace' }, { device: true }),
+    e('deck', 'Gamepad', 'Opens the gamepad full screen, with the exit held down.', { k: 'nav', what: 'gamepad' }, { device: true }),
     e('deck', 'Label only', 'A tile that does nothing, for a heading or a gap.', { k: 'none' }, { device: true }),
   ];
 

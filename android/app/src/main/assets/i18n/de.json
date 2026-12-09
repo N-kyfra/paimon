@@ -1455,5 +1455,12 @@
   "Android is blocking Paimon from your Wi-Fi network, so computers only find this device over Bluetooth. In Permissions, set Nearby devices to Allow.": "Android sperrt Paimon den Zugriff auf dein WLAN, daher finden Computer dieses Gerät nur über Bluetooth. Setze unter Berechtigungen „Geräte in der Nähe“ auf Zulassen.",
   "Android is blocking Paimon from your Wi-Fi network. Set Nearby devices to Allow": "Android sperrt Paimon den Zugriff auf dein WLAN. Setze „Geräte in der Nähe“ auf Zulassen",
   "Reverse touchpad scrolling": "Touchpad-Scrollen umkehren",
-  "Scroll the other way: fingers down scroll down, as a mouse wheel": "In die andere Richtung scrollen: Finger nach unten scrollt nach unten, wie ein Mausrad"
+  "Scroll the other way: fingers down scroll down, as a mouse wheel": "In die andere Richtung scrollen: Finger nach unten scrollt nach unten, wie ein Mausrad",
+  "No presets yet: name the layout and Save.": "Noch keine Vorlagen: benenne die Anordnung und speichere.",
+  "Presets": "Vorlagen",
+  "Use": "Verwenden",
+  "Vibration": "Vibration",
+  "Hold Back to leave the gamepad": "Zurück gedrückt halten, um das Gamepad zu verlassen",
+  "Game name": "Spielname",
+  "Connect to your computer to see the Deck.": "Verbinde dich mit deinem Computer, um das Deck zu sehen."
 }

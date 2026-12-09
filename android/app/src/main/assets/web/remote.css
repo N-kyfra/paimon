@@ -103,6 +103,23 @@ body.editing #top, body.editing #note, body.editing #pad-note { display: none !i
 #edit-bar select, #edit-bar input:not([type]) { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; max-width: 120px; touch-action: manipulation; user-select: text; -webkit-user-select: text; }
 #edit-bar input:not([type]) { width: 80px; }
 #edit-bar [hidden] { display: none !important; }
+
+/* The locked gamepad (opened from the Deck): its ✕ closes only held down */
+#b-close.hold, body.locked #b-close { border-color: var(--accent); }
+#b-close.holding { background: var(--accent); border-color: var(--accent); }
+#edit-haptic.on { background: var(--accent); border-color: var(--accent); }
+
+/* Presets by game: this layout under a name (kept on this device) */
+#preset-panel { position: fixed; inset: 0; z-index: 7; background: rgba(11, 11, 13, 0.97); display: flex; flex-direction: column; padding: 12px 16px calc(12px + var(--sb)); box-sizing: border-box; }
+#preset-panel[hidden] { display: none; }
+#preset-new { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+#preset-new input { flex: 1; max-width: 280px; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; touch-action: manipulation; user-select: text; -webkit-user-select: text; }
+#preset-new button { height: 34px; padding: 0 14px; }
+#preset-list { flex: 1; overflow-y: auto; touch-action: pan-y; }
+#preset-list .hint { color: var(--muted); font-size: 13px; }
+.preset { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.preset span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset button { height: 30px; padding: 0 10px; font-size: 13px; touch-action: manipulation; }
 #edit-del { color: #ff6961; }
 
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */

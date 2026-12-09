@@ -364,15 +364,12 @@ fun DeckPage(core: Core, v: Int) {
     @Suppress("UNUSED_EXPRESSION") v // redraw on every Core change
     val d = core.deck
     val ctx = LocalContext.current
-    val name = core.host?.name ?: ""
+    val name = core.host?.name ?: tr("the computer")
     // The screen kept on here too, as in the full Deck (DeckActivity).
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     PageHead(tr("Deck"), tr("Tiles that run shortcuts, media, sound, windows and more on {name}", "name" to name))
-    if (d.layout == null || d.spaces.isEmpty()) {
-        Text(tr("Waiting for {name}…", "name" to name), color = pal.muted)
-        return
-    }
+    // Always here, connected or not (the tab is too): Open Deck opens it, and it says what it waits for.
     androidx.compose.material3.Button(
         onClick = { DeckActivity.open(ctx) }, shape = RoundedCornerShape(14.dp),
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = pal.accent, contentColor = Color.White),
@@ -380,6 +377,10 @@ fun DeckPage(core: Core, v: Int) {
     ) {
         Icon(Ico.deck, null, modifier = Modifier.size(18.dp))
         Text(tr("Open Deck"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+    }
+    if (d.layout == null || d.spaces.isEmpty()) {
+        Text(if (core.host == null) tr("Connect to your computer to see the Deck.") else tr("Waiting for {name}…", "name" to name), color = pal.muted)
+        return
     }
     var pinned by remember { mutableStateOf(Tiles.has(core.store, "deck")) }
     MacCard(tr("Settings")) {
@@ -441,7 +442,7 @@ fun DeckFull(core: Core, start: String = "", close: () -> Unit) {
     Box(Modifier.fillMaxSize().background(if (d.wallpaper) Color.Black.copy(alpha = d.lookDim) else d.lookBg ?: pal.content).windowInsetsPadding(WindowInsets.safeDrawing).padding(6.dp)
         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); waitForUpOrCancellation(PointerEventPass.Initial); touched = true } }) {
         if (d.layout == null || spaces.isEmpty()) {
-            Text(tr("Waiting for {name}…", "name" to (core.host?.name ?: "")), color = pal.muted, modifier = Modifier.align(Alignment.Center))
+            Text(if (core.host == null) tr("Connect to your computer to see the Deck.") else tr("Waiting for {name}…", "name" to (core.host?.name ?: "")), color = pal.muted, modifier = Modifier.align(Alignment.Center))
             CloseButton(Modifier.align(Alignment.TopEnd), close)
             return@Box
         }
@@ -730,8 +731,6 @@ class DeckActivity : ComponentActivity() {
             Theme {
                 val v by core.version.collectAsState()
                 @Suppress("UNUSED_EXPRESSION") v
-                // Disconnected, or the computer took the Deck away: closed.
-                if (core.host == null || !core.deck.offered) LaunchedEffect(Unit) { delay(1500); if (core.host == null || !core.deck.offered) finish() }
                 LaunchedEffect(core.deck.portrait) { hold(core.deck.portrait) }
                 LaunchedEffect(core.deck.wallpaper, core.deck.lookBlur) { wallpaper(core.deck.wallpaper) }
                 DeckFull(core, start) { finish() }
@@ -775,6 +774,7 @@ private fun ColumnScope.TileSpace(core: Core, d: Deck, space: JSONObject, pageOf
     val pager = rememberPagerState(initialPage = idx) { pages.size }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val ctx = LocalContext.current
     var open by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pager.currentPage, sid) { pages.getOrNull(pager.currentPage)?.let { pageOf[sid] = it.optString("id") } }
     // A three-finger swipe (DeckFull): the next or previous page, its name shown a moment.
@@ -838,6 +838,10 @@ private fun ColumnScope.TileSpace(core: Core, d: Deck, space: JSONObject, pageOf
                     when {
                         editing -> open = t.optString("id")
                         a.optString("k") == "nav" -> when (a.optString("what")) {
+                            // The gamepad full screen, locked: its exit is held down (RemoteActivity).
+                            "gamepad" -> ctx.startActivity(
+                                Intent(ctx, RemoteActivity::class.java).putExtra("mode", "gamepad").putExtra("locked", true)
+                            )
                             "page" -> toPage(pages.indexOfFirst { it.optString("id") == a.optString("to") })
                             "next" -> toPage(pi + 1)
                             "prev" -> toPage(pi - 1)

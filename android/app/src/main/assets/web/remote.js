@@ -23,6 +23,9 @@
   // Moves and wheel steps straight to the socket (WebHost's TD.move): no object or JSON per frame.
   const hot = typeof TD.move === 'function';
   const tick = () => { try { TD.tick(); } catch (_) { /* older app */ } };
+  // A light vibration on the gamepad's buttons (Edit turns it off): this device's choice.
+  const HAPTIC_KEY = 'gamepad.haptic';
+  let haptic = (() => { try { return localStorage.getItem(HAPTIC_KEY) !== '0'; } catch (_) { return true; } })();
   const $ = (id) => document.getElementById(id);
   // The app's language (I18n.kt through TD.tr): {name} parts filled from vars, English without the app.
   const lang = typeof TD.lang === 'function' ? TD.lang() : 'en';
@@ -139,6 +142,7 @@
     if (m.t === 'opts') {
       if ((m.bt === true) !== (opts.bt === true)) releaseAll(); // what's held goes the old way
       opts = { ...opts, ...m };
+      document.body.classList.toggle('locked', opts.locked === true); // the ✕ says it's held down
       if (m.layout && !layoutIn) { layoutIn = true; layoutApply(m.layout); }
       if (!opts.connected && !opts.bt) { allowed = null; voiceOk = null; releaseAll(); }
       if (opts.bt || !opts.connected) canText = false; // a Bluetooth keyboard has only keys
@@ -158,7 +162,24 @@
     render();
   };
 
-  $('b-close').onclick = () => { releaseAll(); TD.event('close'); };
+  // The ✕: closes at once; opened from the Deck (opts.locked) only held down, so a stray touch can't leave.
+  // opts arrives after this script runs (TD.ready), so locked is read when the button is used.
+  const HOLD_CLOSE_MS = 1200;
+  const locked = () => opts.locked === true;
+  const closeNow = () => { releaseAll(); TD.event('close'); };
+  const closeBtn = $('b-close');
+  let closeHold = 0;
+  const closeStop = () => { if (closeHold) { clearTimeout(closeHold); closeHold = 0; closeBtn.classList.remove('holding'); } };
+  closeBtn.onclick = () => { if (!locked()) closeNow(); };
+  closeBtn.addEventListener('pointerdown', (e) => {
+    if (!locked() || closeHold) return;
+    e.preventDefault();
+    closeBtn.classList.add('holding');
+    closeHold = setTimeout(() => { closeHold = 0; closeNow(); }, HOLD_CLOSE_MS);
+  });
+  closeBtn.addEventListener('pointerup', closeStop);
+  closeBtn.addEventListener('pointercancel', closeStop);
+  closeBtn.addEventListener('pointerleave', closeStop);
   // The computer's Remote switch, turned on from here: our out is its in (pair.sync, its pairsync.js).
   $('note-on').onclick = () => send(opts.mode === 'voice' && voiceOk !== null ? { t: 'pair.sync', key: 'keyboard', value: true } // Share Keyboard: one switch for both sides
     : { t: 'pair.sync', feature: 'remote', dir: 'out', on: true });
@@ -534,7 +555,7 @@
       pressed = custom ? (el.dataset.key || '') : asPad() ? true : padKey(id);
       el.classList.add('down');
       if (pressed === true) padButton(id, true); else press(pressed, true);
-      tick();
+      if (haptic) tick();
     });
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
@@ -786,9 +807,70 @@
     save();
   };
 
+  // Vibration on or off (gamepad.haptic): the button's on state says which.
+  const hapticLabel = () => { $('edit-haptic').textContent = t('Vibration'); $('edit-haptic').classList.toggle('on', haptic); };
+  $('edit-haptic').onclick = () => {
+    haptic = !haptic;
+    try { localStorage.setItem(HAPTIC_KEY, haptic ? '1' : '0'); } catch (_) { /* this session */ }
+    hapticLabel();
+    if (haptic) tick();
+  };
+  hapticLabel();
+
+  // Presets by game (gamepad.presets): this layout saved under a name, to switch back in one tap.
+  const PRESETS_KEY = 'gamepad.presets';
+  const presets = () => {
+    try {
+      const l = JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]');
+      return Array.isArray(l) ? l.filter((p) => p && typeof p.name === 'string' && p.layout && typeof p.layout === 'object').slice(0, 20) : [];
+    } catch (_) { return []; }
+  };
+  const keepPresets = (l) => { try { localStorage.setItem(PRESETS_KEY, JSON.stringify(l.slice(0, 20))); } catch (_) { /* full */ } };
+  function presetShow(on) {
+    $('preset-panel').hidden = !on;
+    if (on) presetList();
+  }
+  function presetList() {
+    const box = $('preset-list');
+    box.textContent = '';
+    const list = presets();
+    if (!list.length) {
+      const p = document.createElement('span');
+      p.className = 'hint';
+      p.textContent = t('No presets yet: name the layout and Save.');
+      box.append(p);
+      return;
+    }
+    for (const p of list) {
+      const row = document.createElement('div');
+      row.className = 'preset';
+      const name = document.createElement('span');
+      name.textContent = p.name;
+      const use = document.createElement('button');
+      use.textContent = t('Use');
+      use.onclick = () => { layoutApply(p.layout); select(null); save(); presetShow(false); };
+      const del = document.createElement('button');
+      del.textContent = '✕';
+      del.onclick = () => { keepPresets(presets().filter((x) => x.name !== p.name)); presetList(); };
+      row.append(name, use, del);
+      box.append(row);
+    }
+  }
+  $('edit-presets').onclick = () => presetShow($('preset-panel').hidden);
+  $('preset-name').placeholder = t('Game name');
+  $('preset-close').onclick = () => presetShow(false);
+  $('preset-save').onclick = () => {
+    const name = ($('preset-name').value || '').trim().slice(0, 40);
+    if (!name) return;
+    keepPresets([{ name, layout }, ...presets().filter((p) => p.name !== name)]);
+    $('preset-name').value = '';
+    presetList();
+  };
+
   function editStart() {
     releaseAll();
     $('map').hidden = true;
+    $('preset-panel').hidden = true;
     editing = true;
     document.body.classList.add('editing');
     $('edit-top').hidden = false;
@@ -796,6 +878,7 @@
   function editEnd() {
     if (!editing) return;
     editing = false;
+    $('preset-panel').hidden = true;
     select(null);
     document.body.classList.remove('editing');
     $('edit-top').hidden = true;
