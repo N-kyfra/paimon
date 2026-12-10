@@ -941,7 +941,7 @@
     for (const el of document.querySelectorAll('#game .custom')) el.remove();
     const items = l && typeof l.items === 'object' && l.items ? l.items : {};
     const custom = Array.isArray(l && l.custom) ? l.custom.filter((c) => c && typeof c.id === 'string').slice(0, 24) : [];
-    layout = { items: {}, custom };
+    layout = { items: {}, custom, surface: l && l.surface === true };
     for (const id of Object.keys(UNITS)) {
       const it = typeof items[id] === 'object' && items[id] ? items[id] : {};
       // A blank profile (or a control never placed): hidden until the person places it explicitly.
@@ -1236,6 +1236,9 @@
     }
   }
   $('edit-presets').onclick = () => presetShow($('preset-panel').hidden);
+  // The whole screen as a key surface (per profile): a touch anywhere off the controls presses A.
+  const surfaceLabel = () => { $('edit-surface').classList.toggle('on', layout.surface === true); };
+  $('edit-surface').onclick = () => { layout.surface = !layout.surface; surfaceLabel(); save(); };
   $('preset-name').placeholder = t('Game name');
   $('preset-close').onclick = () => presetShow(false);
   $('preset-save').onclick = () => {
@@ -1648,6 +1651,7 @@
     releaseAll();
     $('map').hidden = true;
     $('preset-panel').hidden = true;
+    surfaceLabel();
     editing = true;
     document.body.classList.add('editing');
     $('edit-top').hidden = false;
@@ -1703,6 +1707,23 @@
   };
   game.addEventListener('pointerup', dragEnd, true);
   game.addEventListener('pointercancel', dragEnd, true);
+
+  // Whole screen (a profile option): a touch anywhere off the controls presses A, so no part of the
+  // screen is dead. No touchpad is added: the Trackpad control type is there for those who want one.
+  let surfaceHeld = false, surfacePad = false;
+  game.addEventListener('pointerdown', (e) => {
+    if (editing || layout.surface !== true || surfaceHeld || e.target.closest('[data-unit]')) return;
+    surfaceHeld = true;
+    surfacePad = asPad();
+    if (surfacePad) padButton('a', true); else press(padKey('a'), true);
+  });
+  const surfaceUp = () => {
+    if (!surfaceHeld) return;
+    surfaceHeld = false;
+    if (surfacePad) padButton('a', false); else press(padKey('a'), false);
+  };
+  game.addEventListener('pointerup', surfaceUp);
+  game.addEventListener('pointercancel', surfaceUp);
 
   // ---- the phone's motion: how far it turned, as the pointer's move ----
   // tdMotion(ax, ay, az, ux, uy, uz): radians turned about the device's x, y and z since the last call,

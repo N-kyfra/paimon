@@ -637,5 +637,6 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Mouse": "Fare",
   "Fit": "Sığdır",
   "Fill": "Doldur",
-  "Colour": "Renk"
+  "Colour": "Renk",
+  "Whole screen": "Tüm ekran"
 } };

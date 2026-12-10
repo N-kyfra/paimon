@@ -637,5 +637,6 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Mouse": "Мышь",
   "Fit": "Вписать",
   "Fill": "Растянуть",
-  "Colour": "Цвет"
+  "Colour": "Цвет",
+  "Whole screen": "Весь экран"
 } };

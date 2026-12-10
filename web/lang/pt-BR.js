@@ -637,5 +637,6 @@ window.TwinDeskWeb = { lang: 'pt-BR', messages: {
   "Mouse": "Mouse",
   "Fit": "Ajustar",
   "Fill": "Preencher",
-  "Colour": "Cor"
+  "Colour": "Cor",
+  "Whole screen": "Tela inteira"
 } };

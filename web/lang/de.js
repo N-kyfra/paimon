@@ -637,5 +637,6 @@ window.TwinDeskWeb = { lang: 'de', messages: {
   "Mouse": "Maus",
   "Fit": "Anpassen",
   "Fill": "Füllen",
-  "Colour": "Farbe"
+  "Colour": "Farbe",
+  "Whole screen": "Ganzer Bildschirm"
 } };

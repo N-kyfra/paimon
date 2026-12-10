@@ -637,5 +637,6 @@ window.TwinDeskWeb = { lang: 'es', messages: {
   "Mouse": "Ratón",
   "Fit": "Ajustar",
   "Fill": "Rellenar",
-  "Colour": "Color"
+  "Colour": "Color",
+  "Whole screen": "Toda la pantalla"
 } };

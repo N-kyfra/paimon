@@ -637,5 +637,6 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Mouse": "鼠标",
   "Fit": "适应",
   "Fill": "拉伸",
-  "Colour": "颜色"
+  "Colour": "颜色",
+  "Whole screen": "整个屏幕"
 } };
