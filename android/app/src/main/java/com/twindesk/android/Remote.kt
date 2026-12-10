@@ -100,9 +100,13 @@ class Remote(core: Core) : Feature(core) {
     private fun commands(p: JSONObject): Int {
         val pad = p.optJSONObject("pad") ?: JSONObject()
         val items = p.optJSONObject("layout")?.optJSONObject("items") ?: JSONObject()
+        // A button inside a hidden cluster is hidden too (the sticks, the D-pad, ABXY).
+        val cluster = mapOf("lsUp" to "ls", "lsLeft" to "ls", "lsDown" to "ls", "lsRight" to "ls", "up" to "dpad", "down" to "dpad", "left" to "dpad", "right" to "dpad", "a" to "abxy", "b" to "abxy", "x" to "abxy", "y" to "abxy")
         var n = 0
         for ((id, _) in CONTROLS) {
             if (items.optJSONObject(id)?.optBoolean("hide") == true) continue
+            val owner = cluster[id]
+            if (owner != null && items.optJSONObject(owner)?.optBoolean("hide") == true) continue
             if (pad.optString(id, DEFAULTS[id] ?: "").isNotEmpty()) n++
         }
         val custom = p.optJSONObject("layout")?.optJSONArray("custom") ?: JSONArray()

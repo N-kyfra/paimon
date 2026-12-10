@@ -641,5 +641,6 @@ window.TwinDeskWeb = { lang: 'es', messages: {
   "Whole screen": "Toda la pantalla",
   "Test": "Probar",
   "Export": "Exportar",
-  "Import": "Importar"
+  "Import": "Importar",
+  "Undo": "Deshacer"
 } };

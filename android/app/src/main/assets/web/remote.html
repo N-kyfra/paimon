@@ -56,7 +56,7 @@
     </div>
     <!-- A small pad by the chosen control: nudge it by the fine step, one press at a time -->
     <div id="movepad" hidden>
-      <div id="movepad-top"><span>px</span><button id="movepad-x">✕</button></div>
+      <div id="movepad-top"><span id="movepad-step">1 px</span><button id="movepad-x">✕</button></div>
       <div id="movepad-grid">
         <button data-m="up">▲</button><button data-m="left">◀</button><button data-m="right">▶</button><button data-m="down">▼</button>
       </div>
@@ -109,8 +109,8 @@
     <button id="edit-icon">🖼</button>
     <button id="edit-fit">Fit</button>
     <input id="edit-icon-file" type="file" accept="image/*" hidden>
-    <button id="edit-hide" data-i18n>Hide</button>
     <button id="edit-del" data-i18n>Delete</button>
+    <button id="edit-undo" data-i18n>Undo</button>
   </div>
 
   <!-- The keys of a control (Keyboard): a full AZERTY keyboard, function keys and numpad -->

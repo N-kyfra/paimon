@@ -641,5 +641,6 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Whole screen": "整个屏幕",
   "Test": "测试",
   "Export": "导出",
-  "Import": "导入"
+  "Import": "导入",
+  "Undo": "撤销"
 } };

@@ -641,5 +641,6 @@ window.TwinDeskWeb = { lang: 'he', messages: {
   "Whole screen": "כל המסך",
   "Test": "בדיקה",
   "Export": "ייצוא",
-  "Import": "ייבוא"
+  "Import": "ייבוא",
+  "Undo": "בטל"
 } };

@@ -641,5 +641,6 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Whole screen": "Tüm ekran",
   "Test": "Test",
   "Export": "Dışa aktar",
-  "Import": "İçe aktar"
+  "Import": "İçe aktar",
+  "Undo": "Geri al"
 } };

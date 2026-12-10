@@ -848,7 +848,7 @@
   // ---- the canvas: a grid, handles round the chosen control (corners resize, the round one turns
   // it), a fine step and a small pad to nudge it, and its place and size while editing ----
   const stepBtns = [...document.querySelectorAll('#edit-step button')];
-  for (const b of stepBtns) b.onclick = () => { step = Number(b.dataset.step) || 1; for (const x of stepBtns) x.classList.toggle('on', x === b); };
+  for (const b of stepBtns) b.onclick = () => { step = Number(b.dataset.step) || 1; for (const x of stepBtns) x.classList.toggle('on', x === b); $('movepad-step').textContent = step + ' px'; };
 
   function drawHandles() {
     const box = $('handles');
@@ -1004,12 +1004,18 @@
         const b = document.createElement('button');
         b.textContent = label;
         b.onclick = () => {
-          if (!sel || !isCustom(sel)) return;
-          const it = itemOf(sel);
-          it.key = code;
-          unitEl(sel).dataset.key = code;
-          fillKeys('key');
-          $('edit-key').value = code;
+          if (!sel) return;
+          if (isCustom(sel)) {
+            const it = itemOf(sel);
+            it.key = code;
+            unitEl(sel).dataset.key = code;
+            fillKeys('key');
+            $('edit-key').value = code;
+          } else {
+            TD.setPad(sel, code);
+            opts.pad = { ...opts.pad, [sel]: code };
+            $('edit-key').value = code;
+          }
           save();
           $('kb-panel').hidden = true;
         };
@@ -1042,11 +1048,10 @@
       fillKeys(custom ? it.target || 'key' : 'pad');
       $('edit-key').value = custom ? (it.key || '') : padKey(id);
       $('edit-vk').hidden = !custom || (it.target || 'key') !== 'key';
-      $('edit-kb-btn').hidden = !custom || (it.target || 'key') !== 'key';
+      $('edit-kb-btn').hidden = false; // the full AZERTY keyboard for any button, a standard one too
       $('edit-label').value = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
     }
-    $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
-    $('edit-del').hidden = !custom;
+    $('edit-del').hidden = false; // any control goes, a template's too
     $('edit-color-row').hidden = !custom;
     $('edit-icon').hidden = !custom;
     $('edit-fit').hidden = !custom;
@@ -1093,7 +1098,7 @@
     $('edit-key').value = code;
     save();
   };
-  $('edit-kb-btn').onclick = () => { if (!sel || !isCustom(sel)) return; $('kb-panel').hidden = false; kbFill(); };
+  $('edit-kb-btn').onclick = () => { if (!sel) return; $('kb-panel').hidden = false; kbFill(); };
   $('kb-close').onclick = () => { $('kb-panel').hidden = true; };
 
   // ---- a control's look: its colour, its pressed colour, its icon (fitted or stretched) ----
@@ -1138,21 +1143,37 @@
     if (isCustom(sel)) $('edit-name').textContent = it.label || t('Button');
   };
   $('edit-label').onchange = save;
-  $('edit-hide').onclick = () => {
-    if (!sel) return;
-    const it = itemOf(sel);
-    it.hide = !it.hide;
-    place(unitEl(sel), it);
-    $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
-    save();
-  };
+  // Deleting any control, undoable right after (from a template too).
+  let lastDel = null;
+  const undoBtn = () => { $('edit-undo').hidden = !lastDel; };
   $('edit-del').onclick = () => {
-    if (!sel || !isCustom(sel)) return;
-    unitEl(sel).remove();
-    layout.custom = layout.custom.filter((c) => c.id !== sel);
+    if (!sel) return;
+    const id = sel;
+    if (isCustom(id)) {
+      const c = layout.custom.find((x) => x.id === id);
+      if (!c) return;
+      lastDel = { id, custom: true, data: JSON.parse(JSON.stringify(c)) };
+      unitEl(id).remove();
+      layout.custom = layout.custom.filter((x) => x.id !== id);
+    } else {
+      const it = layout.items[id] || {};
+      lastDel = { id, custom: false, data: JSON.parse(JSON.stringify(it)) };
+      it.hide = true;
+      place(unitEl(id), it);
+    }
     select(null);
     save();
+    undoBtn();
   };
+  $('edit-undo').onclick = () => {
+    if (!lastDel) return;
+    if (lastDel.custom) { layout.custom.push(lastDel.data); makeCustom(lastDel.data); }
+    else { layout.items[lastDel.id] = lastDel.data; place(unitEl(lastDel.id), lastDel.data); }
+    lastDel = null;
+    save();
+    undoBtn();
+  };
+  undoBtn();
   $('edit-add').onclick = () => { $('type-panel').hidden = false; typeList(); };
 
   // The eight types of control the + adds: each is a custom control with its own look and input.
