@@ -9,6 +9,23 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.3.6
+
+### New
+- **Android: a gamepad library, one profile per game**: the phone keeps several gamepad profiles
+  instead of one preset. A profile has a name, its own buttons, keys and layout; the Gamepad page
+  (and the Deck's Gamepad tile) opens a library with a tile per profile, in a grid or a list, each
+  with a small preview of its layout and its number of commands. Tap a tile to play that game with
+  it, or use its ⋯ to Play, Edit, Rename, Duplicate, Reset or Delete it. Six game templates start a
+  new profile (Genshin gamepad, Genshin 20 commands, Minecraft, PUBG, Fortnite, Rocket League), or
+  start blank.
+- **Android: the old gamepad preset is kept**: on the first open, the preset that was saved before
+  this version becomes a profile named “My gamepad”, with the same keys, hidden controls and custom
+  buttons. A copy of the old settings is kept, so nothing is lost.
+
+The computer apps (Windows, Linux, Mac) do not change in this version; they take the same number so
+that every device stays on one version.
+
 ## 3.3.4
 
 ### New
