@@ -634,5 +634,8 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Pedals": "Педали",
   "Add": "Добавить",
   "Media": "Медиа",
-  "Mouse": "Мышь"
+  "Mouse": "Мышь",
+  "Fit": "Вписать",
+  "Fill": "Растянуть",
+  "Colour": "Цвет"
 } };

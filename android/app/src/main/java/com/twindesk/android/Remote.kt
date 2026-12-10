@@ -185,10 +185,10 @@ class Remote(core: Core) : Feature(core) {
     }
 
     // The playing profile's layout (its Edit, remote.js): {items: {id: {x, y, s, hide, label}}, custom: [{id, label, key, x, y, s}]},
-    // x and y the control's middle as a share of the screen. Kept as the page wrote it (JSON, 32 KB at most).
+    // x and y the control's middle as a share of the screen. Kept as the page wrote it (JSON, 256 KB at most: imported icons).
     fun layout(): JSONObject = active().optJSONObject("layout") ?: JSONObject()
     fun setLayout(json: String) {
-        if (json.length > 32_000) return
+        if (json.length > 256_000) return
         val o = runCatching { JSONObject(json) }.getOrNull() ?: return
         val p = active()
         p.put("layout", o).put("updated", System.currentTimeMillis())

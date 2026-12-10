@@ -188,6 +188,14 @@ body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 25
 .kb-row { display: flex; gap: 3px; }
 .kb-row button { flex: 1; height: 34px; min-width: 0; padding: 0 2px; font-size: 12px; border-radius: 8px; touch-action: manipulation; }
 
+/* ---- a custom button's icon and title, and its pressed colour ---- */
+.g.custom { overflow: hidden; }
+.g.custom .ico { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; pointer-events: none; }
+.g.custom .ico[hidden] { display: none; }
+.g.custom .lab { position: relative; z-index: 1; pointer-events: none; font-size: 12px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.g.custom.down { background: var(--press, var(--accent)) !important; border-color: var(--press, var(--accent)) !important; }
+#edit-bar input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }
 #voice-view { position: fixed; top: calc(48px + var(--st)); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); box-sizing: border-box; overflow-y: auto; }

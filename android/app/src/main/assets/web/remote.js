@@ -829,7 +829,20 @@
       rot ? `rotate(${rot}deg)` : '',
     ].filter(Boolean).join(' ');
     el.classList.toggle('off', it.hide === true);
-    if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) el.textContent = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
+    if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) {
+      const txt = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
+      const lab = el.querySelector('.lab');
+      if (lab) lab.textContent = txt; else el.textContent = txt;
+    }
+    // Its colours (normal and pressed) and its icon, fitted or stretched.
+    el.style.background = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '';
+    if (/^#[0-9a-f]{6}$/i.test(it.down || '')) el.style.setProperty('--press', it.down); else el.style.removeProperty('--press');
+    const img = el.querySelector('img.ico');
+    if (img) {
+      img.hidden = !it.icon;
+      if (it.icon) img.src = it.icon;
+      img.style.objectFit = it.fit === 'fill' ? 'fill' : 'contain';
+    }
   }
 
   // ---- the canvas: a grid, handles round the chosen control (corners resize, the round one turns
@@ -909,6 +922,15 @@
     el.dataset.unit = c.id;
     el.dataset.key = c.key || '';
     el.dataset.def = 'Btn';
+    if (type === 'button') { // its icon (an imported picture) under its title
+      const img = document.createElement('img');
+      img.className = 'ico';
+      img.alt = '';
+      el.append(img);
+      const lab = document.createElement('span');
+      lab.className = 'lab';
+      el.append(lab);
+    }
     $('game').append(el);
     buildType(el, c);
     place(el, c);
@@ -1025,6 +1047,14 @@
     }
     $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
     $('edit-del').hidden = !custom;
+    $('edit-color-row').hidden = !custom;
+    $('edit-icon').hidden = !custom;
+    $('edit-fit').hidden = !custom;
+    if (custom) {
+      $('edit-color').value = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#1c1c1e';
+      $('edit-down').value = /^#[0-9a-f]{6}$/i.test(it.down || '') ? it.down : '#0a84ff';
+      $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
+    }
     redraw();
   }
 
@@ -1065,6 +1095,41 @@
   };
   $('edit-kb-btn').onclick = () => { if (!sel || !isCustom(sel)) return; $('kb-panel').hidden = false; kbFill(); };
   $('kb-close').onclick = () => { $('kb-panel').hidden = true; };
+
+  // ---- a control's look: its colour, its pressed colour, its icon (fitted or stretched) ----
+  const refresh = () => { const it = itemOf(sel); place(unitEl(sel), it); save(); };
+  $('edit-color').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).color = $('edit-color').value; refresh(); } };
+  $('edit-down').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).down = $('edit-down').value; refresh(); } };
+  $('edit-fit').onclick = () => {
+    if (!sel || !isCustom(sel)) return;
+    const it = itemOf(sel);
+    it.fit = it.fit === 'fill' ? 'fit' : 'fill';
+    $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
+    refresh();
+  };
+  $('edit-icon').onclick = () => { if (sel && isCustom(sel)) $('edit-icon-file').click(); };
+  $('edit-icon-file').onchange = () => {
+    const f = $('edit-icon-file').files && $('edit-icon-file').files[0];
+    $('edit-icon-file').value = '';
+    if (!f || !sel || !isCustom(sel)) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        // At most 64 × 64, so a profile stays small (Remote.kt keeps it).
+        const k = Math.min(1, 64 / Math.max(im.width, im.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(im.width * k));
+        cv.height = Math.max(1, Math.round(im.height * k));
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        const it = itemOf(sel);
+        it.icon = cv.toDataURL('image/png');
+        refresh();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
   $('edit-label').oninput = () => {
     if (!sel) return;
     const it = itemOf(sel);

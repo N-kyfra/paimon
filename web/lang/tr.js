@@ -634,5 +634,8 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Pedals": "Pedallar",
   "Add": "Ekle",
   "Media": "Medya",
-  "Mouse": "Fare"
+  "Mouse": "Fare",
+  "Fit": "Sığdır",
+  "Fill": "Doldur",
+  "Colour": "Renk"
 } };

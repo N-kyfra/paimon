@@ -634,5 +634,8 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Pedals": "踏板",
   "Add": "添加",
   "Media": "媒体",
-  "Mouse": "鼠标"
+  "Mouse": "鼠标",
+  "Fit": "适应",
+  "Fill": "拉伸",
+  "Colour": "颜色"
 } };
