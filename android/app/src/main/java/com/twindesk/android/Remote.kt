@@ -17,6 +17,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -46,29 +47,161 @@ class Remote(core: Core) : Feature(core) {
     // An older TwinDesk on a Mac or Linux doesn't take the remote (it never answers remote.hello).
     val unsupported: Boolean get() = allowed == null && active && core.host?.os.let { it == "mac" || it == "linux" }
 
-    // What each gamepad control presses: a KeyboardEvent.code, "Mouse0/1/2" (left, right, middle), or "".
-    fun padKey(id: String): String = overrides().optString(id, DEFAULTS[id] ?: "")
-    fun setPad(id: String, code: String) {
-        core.store.setPrefsString("remote.pad", overrides().put(id, code).toString())
+    // ---- the gamepad's profiles: one per game (the library, Remote › Gamepad) ----
+    // Kept here as one versioned value: {v: 1, current: "id", profiles: [{id, name, tone, tpl,
+    // builtin, updated, pad: {control: key}, layout: {items, custom}}], deleted: [template ids]}.
+    // The first read migrates the old single preset (remote.pad and remote.layout) into one profile,
+    // after copying both keys as they were into a backup. The old keys are never changed or removed:
+    // the preset is still there if this ever goes wrong. A profile one already had never goes away: a
+    // saved list with no profile in it is refused. A deleted profile is remembered in deleted, so a
+    // template it came from doesn't come back.
+    private fun library(): JSONObject {
+        val raw = core.store.prefsString(KEY, "")
+        if (raw.isNotEmpty()) {
+            runCatching { JSONObject(raw) }.getOrNull()?.let { if ((it.optJSONArray("profiles")?.length() ?: 0) > 0) return it }
+        }
+        return migrate()
+    }
+
+    private fun migrate(): JSONObject {
+        val pad = core.store.prefsString("remote.pad", "{}")
+        val layout = core.store.prefsString("remote.layout", "{}")
+        if (core.store.prefsString(BACKUP, "").isEmpty()) {
+            core.store.setPrefsString(BACKUP, JSONObject().put("pad", pad).put("layout", layout).put("at", System.currentTimeMillis()).toString())
+        }
+        val p = JSONObject().put("id", newId()).put("name", "My gamepad").put("tone", 0)
+            .put("updated", System.currentTimeMillis())
+            .put("pad", runCatching { JSONObject(pad) }.getOrDefault(JSONObject()))
+            .put("layout", runCatching { JSONObject(layout) }.getOrDefault(JSONObject()))
+        val lib = JSONObject().put("v", 1).put("current", p.optString("id"))
+            .put("profiles", JSONArray().put(p)).put("deleted", JSONArray())
+        core.store.setPrefsString(KEY, lib.toString())
+        return lib
+    }
+
+    private fun keep(lib: JSONObject) = core.store.setPrefsString(KEY, lib.toString())
+    private fun newId() = "p" + System.currentTimeMillis().toString(36) + (0..1295).random().toString(36)
+
+    // The profile that plays: the current one, or the first (one always is).
+    private fun active(): JSONObject {
+        val lib = library()
+        val ps = lib.optJSONArray("profiles") ?: JSONArray()
+        for (i in 0 until ps.length()) ps.optJSONObject(i)?.let { if (it.optString("id") == lib.optString("current")) return it }
+        return ps.optJSONObject(0) ?: JSONObject()
+    }
+    private fun saveActive(p: JSONObject) {
+        val lib = library()
+        val ps = lib.optJSONArray("profiles") ?: return
+        for (i in 0 until ps.length()) if (ps.optJSONObject(i)?.optString("id") == p.optString("id")) { ps.put(i, p); keep(lib); return }
+    }
+
+    // How many commands a profile has: the controls that press something (their default key when the
+    // profile sets none, as the gamepad does), and the person's own buttons.
+    private fun commands(p: JSONObject): Int {
+        val pad = p.optJSONObject("pad") ?: JSONObject()
+        val items = p.optJSONObject("layout")?.optJSONObject("items") ?: JSONObject()
+        var n = 0
+        for ((id, _) in CONTROLS) {
+            if (items.optJSONObject(id)?.optBoolean("hide") == true) continue
+            if (pad.optString(id, DEFAULTS[id] ?: "").isNotEmpty()) n++
+        }
+        val custom = p.optJSONObject("layout")?.optJSONArray("custom") ?: JSONArray()
+        for (i in 0 until custom.length()) {
+            val c = custom.optJSONObject(i) ?: continue
+            if (!c.optBoolean("hide") && (c.optString("key").isNotEmpty() || c.optString("label").isNotEmpty())) n++
+        }
+        return n
+    }
+
+    // The library as the page reads it, each profile with its command count (n) for its tile.
+    fun profilesJson(): String {
+        val out = JSONObject(library().toString())
+        val ps = out.optJSONArray("profiles") ?: JSONArray()
+        for (i in 0 until ps.length()) ps.optJSONObject(i)?.let { it.put("n", commands(it)) }
+        return out.toString()
+    }
+
+    // What the page saved, checked before it's kept: a profile stays (60 at most), names 40
+    // characters, keys ones the gamepad has, and a layout of 32 KB at most.
+    fun saveProfiles(json: String) {
+        if (json.length > 400_000) return
+        val o = runCatching { JSONObject(json) }.getOrNull() ?: return
+        val a = o.optJSONArray("profiles") ?: return
+        if (a.length() == 0 || a.length() > 60) return // a profile one already had never goes away
+        val ids = mutableSetOf<String>()
+        val list = JSONArray()
+        for (i in 0 until a.length()) {
+            val p = a.optJSONObject(i) ?: return
+            val id = p.optString("id").take(64)
+            if (id.isEmpty() || !ids.add(id)) return
+            val pad = p.optJSONObject("pad") ?: JSONObject()
+            val clean = JSONObject()
+            for (k in pad.keys()) if (CONTROLS.any { it.first == k }) clean.put(k, pad.optString(k).take(32))
+            val lay = p.optJSONObject("layout") ?: JSONObject()
+            if (lay.toString().length > 32_000) return
+            list.put(JSONObject().put("id", id)
+                .put("name", p.optString("name").trim().take(40).ifEmpty { "Gamepad" })
+                .put("tone", p.optInt("tone", 0).coerceIn(0, 5))
+                .put("tpl", p.optString("tpl").take(40))
+                .put("builtin", p.optBoolean("builtin"))
+                .put("updated", p.optLong("updated", System.currentTimeMillis()))
+                .put("pad", clean).put("layout", lay))
+        }
+        val old = library()
+        val current = o.optString("current").take(64).takeIf { it in ids } ?: list.optJSONObject(0).optString("id")
+        val d = o.optJSONArray("deleted") ?: old.optJSONArray("deleted") ?: JSONArray()
+        val deleted = JSONArray()
+        for (i in 0 until minOf(d.length(), 200)) deleted.put(d.optString(i).take(40))
+        keep(JSONObject().put("v", 1).put("current", current).put("profiles", list).put("deleted", deleted))
         push()
     }
-    fun resetPad() { core.store.setPrefsString("remote.pad", "{}"); push() }
 
-    // The gamepad's layout (its Edit, remote.js): {items: {id: {x, y, s, hide, label}}, custom: [{id, label, key, x, y, s}]},
-    // x and y the control's middle as a share of the screen. Kept as the page wrote it (checked to be JSON, 32 KB at most).
-    fun layout(): JSONObject = runCatching { JSONObject(core.store.prefsString("remote.layout", "{}")) }.getOrDefault(JSONObject())
+    // Which profile plays: the page sets it when a game's tile is opened.
+    fun setProfile(id: String) {
+        val lib = library()
+        val ps = lib.optJSONArray("profiles") ?: return
+        if ((0 until ps.length()).none { ps.optJSONObject(it)?.optString("id") == id }) return
+        lib.put("current", id)
+        keep(lib)
+        push()
+    }
+    fun profileId(): String = library().optString("current")
+    val profileCount: Int get() = library().optJSONArray("profiles")?.length() ?: 0
+
+    // What each gamepad control presses in the playing profile: a KeyboardEvent.code, "Mouse0/1/2", or "".
+    fun padKey(id: String): String = overrides().optString(id, DEFAULTS[id] ?: "")
+    fun setPad(id: String, code: String) {
+        if (CONTROLS.none { it.first == id } || KEYS.none { it.first == code }) return
+        val p = active()
+        p.put("pad", (p.optJSONObject("pad") ?: JSONObject()).put(id, code)).put("updated", System.currentTimeMillis())
+        saveActive(p)
+        push()
+    }
+    fun resetPad() {
+        val p = active()
+        p.put("pad", JSONObject()).put("updated", System.currentTimeMillis())
+        saveActive(p)
+        push()
+    }
+
+    // The playing profile's layout (its Edit, remote.js): {items: {id: {x, y, s, hide, label}}, custom: [{id, label, key, x, y, s}]},
+    // x and y the control's middle as a share of the screen. Kept as the page wrote it (JSON, 32 KB at most).
+    fun layout(): JSONObject = active().optJSONObject("layout") ?: JSONObject()
     fun setLayout(json: String) {
         if (json.length > 32_000) return
         val o = runCatching { JSONObject(json) }.getOrNull() ?: return
-        core.store.setPrefsString("remote.layout", o.toString())
+        val p = active()
+        p.put("layout", o).put("updated", System.currentTimeMillis())
+        saveActive(p)
     }
-    private fun overrides(): JSONObject = runCatching { JSONObject(core.store.prefsString("remote.pad", "{}")) }.getOrDefault(JSONObject())
+    private fun overrides(): JSONObject = active().optJSONObject("pad") ?: JSONObject()
     private fun padMap(): JSONObject = JSONObject().also { o -> for ((id, _) in CONTROLS) o.put(id, padKey(id)) }
 
     fun opts(): JSONObject {
         ble = core.link.ble
         return msg("opts", "mode" to mode, "name" to (core.host?.name ?: tr("the computer")), "me" to core.store.deviceName, "connected" to (core.host != null),
             "os" to (core.host?.os ?: ""), "ble" to core.link.ble, "speed" to speed.toDouble(), "tap" to tapClick, "flip" to flipScroll, "smooth" to smooth, "pad" to padMap(), "layout" to layout(),
+            "profile" to profileId(), // the game playing: the page shows its layout and keys
             "locked" to locked, // opened from the Deck: the page asks a held press to close
             "bt" to (core.btPadMade && core.btPad.connected), "btName" to (if (core.btPadMade) core.btPad.hostName else ""),
             // The gamepad's Keys: its controls and what each can press.
@@ -136,6 +269,9 @@ class Remote(core: Core) : Feature(core) {
     }
 
     companion object {
+        private const val KEY = "remote.profiles" // the gamepad's profiles (the library above)
+        private const val BACKUP = "remote.profiles.backup" // remote.pad and remote.layout as they were before the migration
+
         // The gamepad's controls, in the order the Remote page lists them.
         val CONTROLS get() = listOf(
             "lsUp" to tr("Left stick up"), "lsLeft" to tr("Left stick left"), "lsDown" to tr("Left stick down"), "lsRight" to tr("Left stick right"),
@@ -188,7 +324,7 @@ class RemoteActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        mode = when (val m = intent.getStringExtra("mode")) { "gamepad", "voice", "air", "present" -> m; else -> "pad" }
+        mode = when (val m = intent.getStringExtra("mode")) { "gamepad", "voice", "air", "present", "library" -> m; else -> "pad" }
         locked = mode == "gamepad" && intent.getBooleanExtra("locked", false)
         if (locked) onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             private var last = 0L
@@ -200,6 +336,8 @@ class RemoteActivity : ComponentActivity() {
             }
         })
         if (mode == "gamepad") requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        // The library of profiles: any way up (a tile is played sideways, and the page asks for it).
+        if (mode == "library") requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Voice typing keeps the system bars, and the page sits inside them and above the keyboard
         // (edge to edge is enforced, so by the insets: below), its box and keys in sight while
@@ -221,6 +359,9 @@ class RemoteActivity : ComponentActivity() {
                 "keyboard" -> host?.keyboard(true)
                 "padReset" -> Core.get(this).remote.resetPad() // the gamepad's Keys › Reset
                 "keyboardOff" -> host?.keyboard(false)
+                // A profile played from the library: held sideways; back in the library: any way up.
+                "landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                "library" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
         host = h
