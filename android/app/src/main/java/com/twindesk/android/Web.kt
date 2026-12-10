@@ -113,6 +113,11 @@ class WebHost(ctx: Context, page: String, private val core: Core, private val on
         }.let { }
         // The gamepad's layout (Edit): where each control is, its size, hidden ones, extra buttons.
         @JavascriptInterface fun setLayout(json: String) = main.post { core.remote.setLayout(json) }.let { }
+        // The gamepad's profiles (Remote.kt's library): the page lists them, saves what it changed,
+        // and says which one plays.
+        @JavascriptInterface fun profiles(): String = core.remote.profilesJson()
+        @JavascriptInterface fun saveProfiles(json: String) = main.post { core.remote.saveProfiles(json) }.let { }
+        @JavascriptInterface fun setProfile(id: String) = main.post { core.remote.setProfile(id) }.let { }
         // The gamepad's state, as a Bluetooth gamepad (BtPad: remote.html while a computer is connected to it).
         @JavascriptInterface fun pad(b: Int, lx: Double, ly: Double, rx: Double, ry: Double, lt: Double, rt: Double) {
             if (core.btPadMade) core.btPad.pad(b, lx, ly, rx, ry, lt, rt)

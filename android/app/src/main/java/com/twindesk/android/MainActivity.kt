@@ -1548,18 +1548,17 @@ private fun RemotePage(core: Core, v: Int) {
     )
 }
 
-// The Gamepad page: the phone held sideways as a controller (RemoteActivity's gamepad page), opened
-// from here at once; coming back, Open again.
+// The Gamepad page: the library of profiles, one per game (RemoteActivity's library page). Play one,
+// or make, name, copy, reset or delete them there; each opens the phone held sideways as a controller.
 @Composable
 private fun GamepadPage(core: Core) {
     val ctx = LocalContext.current
-    val open = { ctx.startActivity(Intent(ctx, RemoteActivity::class.java).putExtra("mode", "gamepad")) }
-    var once by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { if (!once) { once = true; open() } }
-    PageHead(tr("Gamepad"), tr("Hold the phone sideways like a controller. The left stick acts as WASD and the right stick as the mouse. Customise buttons with Keys."))
+    val open = { ctx.startActivity(Intent(ctx, RemoteActivity::class.java).putExtra("mode", "library")) }
+    @Suppress("UNUSED_VARIABLE") val v = core.version.collectAsState().value // redraw on Core changes
+    PageHead(tr("Gamepad"), tr("One gamepad per game: open a game's profile and the phone is a controller. The left stick acts as WASD and the right stick as the mouse; Keys sets what each button presses."))
     MacCard {
-        MacRow(tr("Gamepad"), "", first = true) {
-            Primary(tr("Open")) { open() }
+        MacRow(tr("Your profiles"), tr("In the library: {count}", "count" to core.remote.profileCount), first = true) {
+            Primary(tr("Open library")) { open() }
         }
     }
 }

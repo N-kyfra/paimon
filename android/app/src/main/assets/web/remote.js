@@ -47,6 +47,11 @@
   const keyboardOff = () => voiceOk === false && /^Keyboard is off/.test(voiceWhy);
   const voiceBlocked = () => !opts.connected || (voiceOk === null ? allowed === false : !voiceOk);
   const asPad = () => opts.bt === true || real; // the gamepad as a real one, here or through Bluetooth
+  // The page's own mode once a profile is opened from the library (Play, Edit): "gamepad", or back
+  // to "library". The activity opens the page in one mode (opts.mode); the library moves between them.
+  let pageMode = null;
+  const modeNow = () => pageMode || opts.mode;
+  let lastProfile = ''; // the profile whose layout is on screen (opts.profile)
 
   // ---- keys and buttons held down: counted (two controls may press the same key), all let go on close ----
   const held = new Map(); // KeyboardEvent.code or 'Mouse0'/'Mouse1'/'Mouse2' -> how many controls hold it
@@ -76,15 +81,18 @@
 
   // ---- what the page shows ----
   function render() {
-    const game = opts.mode === 'gamepad';
-    const voice = opts.mode === 'voice';
-    const air = opts.mode === 'air';
-    const present = opts.mode === 'present';
+    const m = modeNow();
+    const game = m === 'gamepad';
+    const voice = m === 'voice';
+    const air = m === 'air';
+    const present = m === 'present';
+    const library = m === 'library';
     document.body.classList.toggle('gamepad', game);
     document.body.classList.toggle('voice', voice);
     document.body.classList.toggle('air', air);
     document.body.classList.toggle('present', present);
-    document.body.classList.toggle('pad', !game && !voice && !air && !present);
+    document.body.classList.toggle('library', library);
+    document.body.classList.toggle('pad', !game && !voice && !air && !present && !library);
     const name = opts.name, me = opts.me;
     $('name').textContent = game && opts.bt ? t('Bluetooth gamepad · {name}', { name: opts.btName || t('connected') })
       : `${game ? (real ? t('Gamepad (real)') : t('Gamepad')) : voice ? t('Voice typing') : air ? t('Air mouse') : present ? t('Presentation') : t('Touchpad')} · ${name}`;
@@ -115,6 +123,8 @@
     $('pad-note').textContent = sees;
     $('pad-note').hidden = !sees;
     if (!$('map').hidden) mapFill();
+    if (library) libRender();
+
   }
 
   // ---- the gamepad's keys (Keys): what each control presses when it isn't a real controller ----
@@ -143,7 +153,9 @@
       if ((m.bt === true) !== (opts.bt === true)) releaseAll(); // what's held goes the old way
       opts = { ...opts, ...m };
       document.body.classList.toggle('locked', opts.locked === true); // the ✕ says it's held down
-      if (m.layout && !layoutIn) { layoutIn = true; layoutApply(m.layout); }
+      // The profile that plays changed (opened from the library): its layout is put on the gamepad.
+      const prof = typeof m.profile === 'string' ? m.profile : lastProfile;
+      if (m.layout && (!layoutIn || (prof && prof !== lastProfile))) { layoutIn = true; lastProfile = prof; layoutApply(m.layout); }
       if (!opts.connected && !opts.bt) { allowed = null; voiceOk = null; releaseAll(); }
       if (opts.bt || !opts.connected) canText = false; // a Bluetooth keyboard has only keys
     } else if (m.t === 'remote.state') {
@@ -166,7 +178,11 @@
   // opts arrives after this script runs (TD.ready), so locked is read when the button is used.
   const HOLD_CLOSE_MS = 1200;
   const locked = () => opts.locked === true;
-  const closeNow = () => { releaseAll(); TD.event('close'); };
+  const closeNow = () => {
+    if (opts.mode === 'library' && modeNow() === 'gamepad') { toLibrary(); return; } // back to the tiles
+    releaseAll();
+    TD.event('close');
+  };
   const closeBtn = $('b-close');
   let closeHold = 0;
   const closeStop = () => { if (closeHold) { clearTimeout(closeHold); closeHold = 0; closeBtn.classList.remove('holding'); } };
@@ -866,6 +882,389 @@
     $('preset-name').value = '';
     presetList();
   };
+
+  // ---- the gamepad library: one profile per game (mode "library", from the Gamepad page and the
+  // Deck's Gamepad tile). Profiles are kept by Remote.kt (TD.profiles / TD.saveProfiles /
+  // TD.setProfile): this page lists them with a preview, plays one on the gamepad above, and makes,
+  // names, copies, resets and deletes them. A game template is only a starting point: every button
+  // and key stays the person's to change.
+  const UNIT_TXT = { lt: 'LT', lb: 'LB', rb: 'RB', rt: 'RT', back: 'B', start: 'S', l3: 'L3', r3: 'R3', ls: '', rs: '', dpad: '\u271b', abxy: 'AB' };
+  // Where each control sits on a tile's preview (a share of its frame): a small picture of the
+  // gamepad, in the order the hands find it. A profile's own place for a control, or for a button
+  // of the person's own, is used instead when it has one.
+  const POS = {
+    lt: { x: 0.09, y: 0.2 }, lb: { x: 0.09, y: 0.38 }, rb: { x: 0.91, y: 0.38 }, rt: { x: 0.91, y: 0.2 },
+    back: { x: 0.41, y: 0.14 }, start: { x: 0.59, y: 0.14 },
+    ls: { x: 0.17, y: 0.58 }, rs: { x: 0.62, y: 0.58 },
+    l3: { x: 0.3, y: 0.87 }, r3: { x: 0.7, y: 0.87 },
+    dpad: { x: 0.4, y: 0.8 }, abxy: { x: 0.79, y: 0.8 },
+  };
+  // The six starting points, with this page's own keys and labels: the same kinds of command any
+  // gamepad has (move, look, jump, dash, skill, item, menu, the mouse's buttons).
+  const TEMPLATES = [
+    {
+      id: 'genshin-pad', name: 'Genshin (gamepad)', tone: 0,
+      hide: ['l3', 'r3', 'up', 'down', 'left', 'right', 'back', 'rb'],
+      pad: { lsUp: 'KeyW', lsLeft: 'KeyA', lsDown: 'KeyS', lsRight: 'KeyD', a: 'Space', b: 'ShiftLeft', x: 'KeyE', y: 'KeyQ', lb: 'KeyF', lt: 'Mouse1', rt: 'Mouse0', start: 'KeyM' },
+    },
+    {
+      id: 'genshin', name: 'Genshin (20 commands)', tone: 1,
+      pad: {
+        lsUp: 'KeyW', lsLeft: 'KeyA', lsDown: 'KeyS', lsRight: 'KeyD',
+        l3: 'ShiftLeft', r3: 'KeyV',
+        a: 'Space', b: 'ControlLeft', x: 'KeyR', y: 'KeyE',
+        lb: 'KeyQ', rb: 'KeyF', lt: 'Mouse1', rt: 'Mouse0',
+        up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+        back: 'Escape', start: 'KeyM',
+      },
+    },
+    {
+      id: 'minecraft', name: 'Minecraft', tone: 2,
+      pad: {
+        lsUp: 'KeyW', lsLeft: 'KeyA', lsDown: 'KeyS', lsRight: 'KeyD',
+        l3: 'ControlLeft', r3: 'KeyC',
+        a: 'Space', b: 'KeyE', x: 'KeyQ', y: 'KeyF',
+        lb: 'ShiftLeft', rb: 'KeyR', lt: 'Mouse0', rt: 'Mouse1',
+        up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+        back: 'Tab', start: 'Escape',
+      },
+      custom: [
+        { id: 'c-hotbar1', label: '1', key: 'Digit1', x: 0.46, y: 0.14, s: 1 },
+        { id: 'c-hotbar2', label: '2', key: 'Digit2', x: 0.54, y: 0.14, s: 1 },
+      ],
+    },
+    {
+      id: 'pubg', name: 'PUBG', tone: 3,
+      pad: {
+        lsUp: 'KeyW', lsLeft: 'KeyA', lsDown: 'KeyS', lsRight: 'KeyD',
+        l3: 'ShiftLeft', r3: 'KeyV',
+        a: 'Space', b: 'ControlLeft', x: 'KeyF', y: 'KeyR',
+        lb: 'KeyQ', rb: 'KeyE', lt: 'Mouse1', rt: 'Mouse0',
+        up: 'Digit1', down: 'Digit2', left: 'Digit3', right: 'Digit4',
+        back: 'Tab', start: 'KeyM',
+      },
+      custom: [{ id: 'c-inv', label: 'B', key: 'KeyB', x: 0.5, y: 0.14, s: 1 }],
+    },
+    {
+      id: 'fortnite', name: 'Fortnite', tone: 4,
+      pad: {
+        lsUp: 'KeyW', lsLeft: 'KeyA', lsDown: 'KeyS', lsRight: 'KeyD',
+        l3: 'KeyC', r3: 'KeyV',
+        a: 'Space', b: 'ControlLeft', x: 'KeyE', y: 'KeyR',
+        lb: 'ShiftLeft', rb: 'KeyF', lt: 'Mouse1', rt: 'Mouse0',
+        up: 'Digit4', down: 'Digit5', left: 'Digit6', right: 'Digit7',
+        back: 'Tab', start: 'KeyM',
+      },
+      custom: [
+        { id: 'c-build1', label: '1', key: 'Digit1', x: 0.44, y: 0.14, s: 1 },
+        { id: 'c-build2', label: '2', key: 'Digit2', x: 0.5, y: 0.14, s: 1 },
+        { id: 'c-build3', label: '3', key: 'Digit3', x: 0.56, y: 0.14, s: 1 },
+      ],
+    },
+    {
+      id: 'rocket', name: 'Rocket League', tone: 5,
+      hide: ['l3', 'r3', 'up', 'down', 'left', 'right', 'start'],
+      pad: {
+        lsUp: 'KeyW', lsLeft: 'KeyA', lsDown: 'KeyS', lsRight: 'KeyD',
+        a: 'Space', b: 'ShiftLeft', x: 'ControlLeft', y: 'KeyB',
+        lb: 'KeyQ', rb: 'KeyE', lt: 'KeyR', rt: 'KeyF', back: 'KeyC',
+      },
+    },
+  ];
+  let lib = null; // {v, current, profiles: [], deleted: []}
+  let libView = 'grid';
+  try { libView = localStorage.getItem('gamepad.lib.view') === 'list' ? 'list' : 'grid'; } catch (_) { /* grid */ }
+  const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  function libLoad() {
+    if (lib) return lib;
+    if (typeof TD.profiles === 'function') {
+      try { const j = JSON.parse(TD.profiles()); if (j && Array.isArray(j.profiles) && j.profiles.length) lib = j; } catch (_) { /* older app */ }
+    }
+    if (!lib) { // no app behind the page (a browser): kept here
+      try { const j = JSON.parse(localStorage.getItem('gamepad.lib') || 'null'); if (j && Array.isArray(j.profiles) && j.profiles.length) lib = j; } catch (_) { /* none */ }
+    }
+    if (!lib) {
+      lib = { v: 1, current: '', deleted: [], profiles: [{ id: newId(), name: t('My gamepad'), tone: 0, updated: Date.now(), pad: clone(opts.pad || {}), layout: clone(opts.layout || {}) }] };
+    }
+    if (!lib.profiles.some((p) => p.id === lib.current)) lib.current = lib.profiles[0].id;
+    if (!Array.isArray(lib.deleted)) lib.deleted = [];
+    return lib;
+  }
+  function libSave() {
+    lib = libLoad();
+    if (typeof TD.saveProfiles === 'function') { try { TD.saveProfiles(JSON.stringify(lib)); } catch (_) { /* older app */ } }
+    else { try { localStorage.setItem('gamepad.lib', JSON.stringify(lib)); } catch (_) { /* full */ } }
+  }
+
+  // The gamepad's controls (the app lists them in opts.controls), or the preview's for a browser.
+  function commands(p) {
+    if (typeof p.n === 'number') return p.n;
+    const items = (p.layout && p.layout.items) || {};
+    const units = (opts.controls || []).length ? opts.controls.map((c) => c[0]) : Object.keys(POS);
+    let n = 0;
+    for (const id of units) if (!items[id] || items[id].hide !== true) n++;
+    for (const c of (p.layout && p.layout.custom) || []) if (!c.hide) n++;
+    return n;
+  }
+
+  // A preview dot for a group of controls (a stick, the d-pad, A B X Y) shows unless every control in
+  // it is hidden (a game that hides the arrow keys hides the d-pad).
+  const CLUSTER = { ls: ['lsUp', 'lsLeft', 'lsDown', 'lsRight'], dpad: ['up', 'down', 'left', 'right'], abxy: ['a', 'b', 'x', 'y'] };
+  const hiddenItem = (it) => it && it.hide === true;
+  function shownUnit(items, id) {
+    if (hiddenItem(items[id])) return false;
+    const group = CLUSTER[id];
+    return group ? group.some((g) => !hiddenItem(items[g])) : true;
+  }
+
+  function dot(x, y, label, big, own) {
+    const el = document.createElement('span');
+    el.className = 'lb-dot' + (big ? ' big' : '') + (own ? ' own' : '');
+    el.style.left = `${Math.max(3, Math.min(97, x * 100))}%`;
+    el.style.top = `${Math.max(6, Math.min(94, y * 100))}%`;
+    el.textContent = label;
+    return el;
+  }
+
+  function preview(p) {
+    const box = document.createElement('div');
+    box.className = 'lb-prev';
+    const items = (p.layout && p.layout.items) || {};
+    for (const id of Object.keys(POS)) {
+      const it = items[id] || {};
+      if (!shownUnit(items, id)) continue;
+      box.append(dot(typeof it.x === 'number' ? it.x : POS[id].x, typeof it.y === 'number' ? it.y : POS[id].y, UNIT_TXT[id] || '', /^(ls|rs|dpad|abxy)$/.test(id)));
+    }
+    for (const c of (p.layout && p.layout.custom) || []) {
+      if (c.hide) continue;
+      box.append(dot(typeof c.x === 'number' ? c.x : 0.5, typeof c.y === 'number' ? c.y : 0.55, (c.label || '').slice(0, 2), false, true));
+    }
+    return box;
+  }
+
+  function libRender() {
+    const box = $('lib-tiles');
+    if (!box) return;
+    const l = libLoad();
+    box.textContent = '';
+    box.className = libView;
+    $('lib-grid').classList.toggle('on', libView === 'grid');
+    $('lib-listview').classList.toggle('on', libView === 'list');
+    for (const p of l.profiles) box.append(libTile(p, l.current));
+    box.append(libNew());
+  }
+
+  function libTile(p, current) {
+    const el = document.createElement('div');
+    el.className = 'lb-tile';
+    el.classList.toggle('current', p.id === current);
+    const name = document.createElement('b');
+    name.textContent = p.name || t('Gamepad');
+    const meta = document.createElement('span');
+    meta.className = 'lb-meta';
+    const n = commands(p);
+    meta.textContent = n === 1 ? t('1 command') : t('{count} commands', { count: n });
+    const more = document.createElement('button');
+    more.className = 'lb-more';
+    more.textContent = '⋯';
+    more.setAttribute('aria-label', t('Actions'));
+    more.addEventListener('click', (e) => { e.stopPropagation(); libMenu(p.id); });
+    let hold = 0, held = false;
+    el.addEventListener('pointerdown', () => {
+      held = false;
+      hold = setTimeout(() => { hold = 0; held = true; libMenu(p.id); }, 550);
+    });
+    for (const e2 of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e2, () => { clearTimeout(hold); hold = 0; });
+    el.addEventListener('click', () => { if (held) { held = false; return; } play(p.id); });
+    el.append(preview(p), name, meta, more);
+    return el;
+  }
+
+  function libNew() {
+    const el = document.createElement('button');
+    el.className = 'lb-tile lb-new';
+    const plus = document.createElement('span');
+    plus.textContent = '＋';
+    const label = document.createElement('b');
+    label.textContent = t('New profile');
+    el.append(plus, label);
+    el.addEventListener('click', newSheet);
+    return el;
+  }
+
+  // A sheet from the bottom: a title, a hint, and rows (buttons, a text field).
+  function sheet(title, hint, rows) {
+    $('lib-sheet-title').textContent = title;
+    $('lib-sheet-hint').textContent = hint || '';
+    $('lib-sheet-hint').hidden = !hint;
+    const box = $('lib-sheet-rows');
+    box.textContent = '';
+    for (const r of rows) box.append(r);
+    $('lib-sheet').hidden = false;
+  }
+  const sheetClose = () => { $('lib-sheet').hidden = true; };
+  function row(label, cls, fn, off) {
+    const b = document.createElement('button');
+    b.className = 'lb-row' + (cls ? ' ' + cls : '');
+    b.textContent = label;
+    if (off) { b.disabled = true; b.classList.add('off'); } else b.addEventListener('click', () => fn(b));
+    return b;
+  }
+
+  function libMenu(id) {
+    const p = libLoad().profiles.find((x) => x.id === id);
+    if (!p) return;
+    const rows = [
+      row(t('Play'), 'primary', () => { sheetClose(); play(id); }),
+      row(t('Edit'), '', () => { sheetClose(); editProfile(id); }),
+      row(t('Rename'), '', () => nameSheet(p)),
+      row(t('Duplicate'), '', () => duplicate(p)),
+      row(t('Reset'), '', () => reset(p)),
+      row(t('Export to a file (next step)'), '', () => {}, true),
+      row(t('Delete'), 'danger', (b) => {
+        if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = t('Tap again to delete'); return; }
+        sheetClose();
+        remove(p);
+      }),
+    ];
+    sheet(p.name || t('Gamepad'), '', rows);
+  }
+
+  function nameSheet(p) {
+    const input = document.createElement('input');
+    input.className = 'lb-name';
+    input.maxLength = 40;
+    input.value = p.name || '';
+    input.setAttribute('autocomplete', 'off');
+    const save = row(t('Save'), 'primary', () => {
+      const name = (input.value || '').trim().slice(0, 40);
+      if (!name) { input.focus(); return; }
+      p.name = name;
+      p.updated = Date.now();
+      libSave();
+      sheetClose();
+      libRender();
+    });
+    sheet(t('Name'), t('A name you know the game by.'), [input, save]);
+    setTimeout(() => input.focus(), 60);
+  }
+
+  function newSheet() {
+    const rows = [row(t('Blank profile'), 'primary', () => create(null))];
+    for (const tpl of TEMPLATES) rows.push(row(tpl.name, '', () => create(tpl)));
+    sheet(t('New gamepad profile'), t('Start blank, or from a game template: its buttons and keys are a starting point, and every one stays yours to change.'), rows);
+  }
+
+  function applyTemplate(p, tpl) {
+    p.pad = clone(tpl.pad || {});
+    const items = {};
+    for (const id of tpl.hide || []) items[id] = { hide: true };
+    p.layout = { items, custom: clone(tpl.custom || []) };
+    p.tone = tpl.tone;
+    p.tpl = tpl.id;
+  }
+
+  function create(tpl) {
+    const l = libLoad();
+    const p = { id: newId(), name: tpl ? tpl.name : t('Gamepad'), tone: tpl ? tpl.tone : 0, updated: Date.now(), pad: {}, layout: { items: {}, custom: [] } };
+    if (tpl) applyTemplate(p, tpl);
+    l.profiles.push(p);
+    l.current = p.id;
+    libSave();
+    sheetClose();
+    if (pageMode === 'gamepad') { pageMode = 'library'; editEnd(); render(); }
+    libRender();
+    if (typeof TD.setProfile === 'function') { try { TD.setProfile(p.id); } catch (_) { /* older app */ } }
+  }
+
+  function duplicate(p) {
+    const l = libLoad();
+    const c = clone(p);
+    c.id = newId();
+    c.name = `${(p.name || t('Gamepad')).slice(0, 31)} · ${t('copy')}`.slice(0, 40);
+    c.builtin = false;
+    c.updated = Date.now();
+    delete c.n;
+    l.profiles.splice(l.profiles.indexOf(p) + 1, 0, c);
+    l.current = c.id;
+    libSave();
+    sheetClose();
+    libRender();
+    if (typeof TD.setProfile === 'function') { try { TD.setProfile(c.id); } catch (_) { /* older app */ } }
+  }
+
+  function reset(p) {
+    const tpl = TEMPLATES.find((x) => x.id === p.tpl);
+    if (tpl) applyTemplate(p, tpl);
+    else { p.pad = {}; p.layout = { items: {}, custom: [] }; }
+    p.updated = Date.now();
+    libSave();
+    sheetClose();
+    libRender();
+  }
+
+  function remove(p) {
+    const l = libLoad();
+    if (l.profiles.length <= 1) {
+      sheet(t('Delete'), t('Keep at least one profile: the gamepad always has one.'), [row(t('Close'), '', sheetClose)]);
+      return;
+    }
+    const wasCurrent = l.current === p.id;
+    l.profiles = l.profiles.filter((x) => x.id !== p.id);
+    if (p.tpl && l.deleted.indexOf(p.tpl) < 0) l.deleted.push(p.tpl);
+    if (wasCurrent) l.current = l.profiles[0].id;
+    libSave();
+    sheetClose();
+    libRender();
+    if (wasCurrent && typeof TD.setProfile === 'function') { try { TD.setProfile(l.current); } catch (_) { /* older app */ } }
+  }
+
+  // A profile played: its layout and keys on the gamepad above, the phone held sideways.
+  function play(id) {
+    const l = libLoad();
+    const p = l.profiles.find((x) => x.id === id);
+    if (!p) return;
+    l.current = id;
+    sheetClose();
+    pageMode = 'gamepad';
+    lastProfile = id;
+    layoutIn = true;
+    layoutApply(clone(p.layout || { items: {}, custom: [] }));
+    editEnd();
+    render();
+    if (typeof TD.setProfile === 'function') { try { TD.setProfile(id); } catch (_) { /* older app */ } }
+    TD.event('landscape');
+  }
+  function editProfile(id) {
+    play(id);
+    editStart();
+  }
+  function toLibrary() {
+    releaseAll();
+    editEnd();
+    sheetClose();
+    layoutIn = false;
+    pageMode = 'library';
+    render();
+    TD.event('library');
+    lib = null; // Edit may have changed it: read the library again
+    libRender();
+  }
+
+  $('lib-grid').onclick = () => {
+    libView = 'grid';
+    try { localStorage.setItem('gamepad.lib.view', 'grid'); } catch (_) { /* this session */ }
+    libRender();
+  };
+  $('lib-listview').onclick = () => {
+    libView = 'list';
+    try { localStorage.setItem('gamepad.lib.view', 'list'); } catch (_) { /* this session */ }
+    libRender();
+  };
+  $('lib-close').onclick = () => { if (modeNow() === 'gamepad') toLibrary(); else TD.event('close'); };
+  $('lib-sheet-cancel').onclick = sheetClose;
 
   function editStart() {
     releaseAll();
