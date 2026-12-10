@@ -700,6 +700,8 @@
   let layoutIn = false; // the saved one is applied once (opts come again on every change)
   let editing = false;
   let sel = null; // the selected control's id
+  let step = 1; // px: what a nudge moves, and the readout's unit
+  let movepadClosed = false; // the nudge pad closed by hand: the control stays selected
   const unitEl = (id) => $(`g-${id}`) || $(id) || document.querySelector(`#game [data-unit="${id}"]`);
   for (const id of Object.keys(UNITS)) {
     const el = unitEl(id);
@@ -716,11 +718,86 @@
     el.style.top = at ? `${clamp(it.y) * 100}vh` : '';
     el.style.right = at ? 'auto' : '';
     el.style.bottom = at ? 'auto' : '';
-    const s = Number(it.s) || 1;
-    el.style.transform = `${at ? 'translate(-50%, -50%) ' : ''}${s !== 1 ? `scale(${s})` : ''}`.trim();
+    const sx = (Number(it.s) || 1) * (Number(it.w) || 1);
+    const sy = (Number(it.s) || 1) * (Number(it.h) || 1);
+    const rot = Number(it.r) || 0;
+    el.style.transform = [
+      at ? 'translate(-50%, -50%)' : '',
+      sx !== 1 || sy !== 1 ? `scale(${sx}, ${sy})` : '',
+      rot ? `rotate(${rot}deg)` : '',
+    ].filter(Boolean).join(' ');
     el.classList.toggle('off', it.hide === true);
     if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) el.textContent = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
   }
+
+  // ---- the canvas: a grid, handles round the chosen control (corners resize, the round one turns
+  // it), a fine step and a small pad to nudge it, and its place and size while editing ----
+  const stepBtns = [...document.querySelectorAll('#edit-step button')];
+  for (const b of stepBtns) b.onclick = () => { step = Number(b.dataset.step) || 1; for (const x of stepBtns) x.classList.toggle('on', x === b); };
+
+  function drawHandles() {
+    const box = $('handles');
+    const el = sel && editing ? unitEl(sel) : null;
+    box.hidden = !el;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const it = itemOf(sel);
+    Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    $('h-read').textContent = `X ${Math.round(((r.left + r.width / 2) / window.innerWidth) * 100)}% · Y ${Math.round(((r.top + r.height / 2) / window.innerHeight) * 100)}% · ${Math.round(r.width)}×${Math.round(r.height)} px`;
+  }
+  function drawMovepad() {
+    const pad = $('movepad');
+    const el = sel && editing && !movepadClosed ? unitEl(sel) : null;
+    pad.hidden = !el;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    pad.style.left = (r.right + 130 < window.innerWidth ? r.right + 10 : Math.max(4, r.left - 120)) + 'px';
+    pad.style.top = Math.max(4, Math.min(window.innerHeight - 96, r.top)) + 'px';
+  }
+  function redraw() { drawHandles(); drawMovepad(); }
+
+  for (const b of document.querySelectorAll('#movepad [data-m]')) b.onclick = () => {
+    if (!sel) return;
+    const it = itemOf(sel);
+    const dx = b.dataset.m === 'left' ? -step : b.dataset.m === 'right' ? step : 0;
+    const dy = b.dataset.m === 'up' ? -step : b.dataset.m === 'down' ? step : 0;
+    it.x = clamp((typeof it.x === 'number' ? it.x : 0.5) + dx / window.innerWidth);
+    it.y = clamp((typeof it.y === 'number' ? it.y : 0.5) + dy / window.innerHeight);
+    place(unitEl(sel), it);
+    save();
+    redraw();
+  };
+  $('movepad-x').onclick = () => { movepadClosed = true; drawMovepad(); };
+
+  let hDrag = null; // {h, pid, sx, sy, w0, h0, el}
+  $('handles').addEventListener('pointerdown', (e) => {
+    const h = e.target.dataset && e.target.dataset.h;
+    if (!h || !sel) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const it = itemOf(sel);
+    hDrag = { h, pid: e.pointerId, sx: e.clientX, sy: e.clientY, w0: Number(it.w) || 1, h0: Number(it.h) || 1, el: unitEl(sel) };
+    try { $('handles').setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+  });
+  $('handles').addEventListener('pointermove', (e) => {
+    if (!hDrag || e.pointerId !== hDrag.pid || !sel) return;
+    const it = itemOf(sel);
+    if (hDrag.h === 'rot') {
+      const r = hDrag.el.getBoundingClientRect();
+      const deg = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+      it.r = Math.round((deg + 360) % 360);
+    } else {
+      const round = (v) => Math.round(v * 100) / 100;
+      it.w = round(Math.max(0.3, Math.min(4, hDrag.w0 + ((e.clientX - hDrag.sx) * (hDrag.h.includes('e') ? 1 : -1)) / 120)));
+      it.h = round(Math.max(0.3, Math.min(4, hDrag.h0 + ((e.clientY - hDrag.sy) * (hDrag.h.includes('s') ? 1 : -1)) / 120)));
+    }
+    place(hDrag.el, it);
+    redraw();
+  });
+  const hEnd = (e) => { if (!hDrag || e.pointerId !== hDrag.pid) return; hDrag = null; save(); };
+  $('handles').addEventListener('pointerup', hEnd);
+  $('handles').addEventListener('pointercancel', hEnd);
+  window.addEventListener('resize', redraw);
 
   function makeCustom(c) {
     const el = document.createElement('button');
@@ -754,8 +831,9 @@
   function select(id) {
     for (const el of document.querySelectorAll('#game [data-unit].sel')) el.classList.remove('sel');
     sel = id;
+    movepadClosed = false;
     $('edit-bar').hidden = !id;
-    if (!id) return;
+    if (!id) { redraw(); return; }
     const el = unitEl(id);
     el.classList.add('sel');
     const it = itemOf(id);
@@ -773,6 +851,7 @@
     }
     $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
     $('edit-del').hidden = !custom;
+    redraw();
   }
 
   $('edit-size').oninput = () => {
@@ -1309,7 +1388,7 @@
   const game = $('game');
   let drag = null; // {id, el, pid, sx, sy, cx, cy, moved}
   game.addEventListener('pointerdown', (e) => {
-    if (!editing) return;
+    if (!editing || e.target.closest('#handles, #movepad')) return;
     e.stopPropagation();
     e.preventDefault();
     if (drag) return;
@@ -1330,6 +1409,7 @@
     it.x = clamp((drag.cx + dx) / window.innerWidth);
     it.y = clamp((drag.cy + dy) / window.innerHeight);
     place(drag.el, it);
+    redraw();
   }, true);
   const dragEnd = (e) => {
     if (!editing) return;

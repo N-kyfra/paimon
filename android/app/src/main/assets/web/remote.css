@@ -122,6 +122,31 @@ body.editing #top, body.editing #note, body.editing #pad-note { display: none !i
 .preset button { height: 30px; padding: 0 10px; font-size: 13px; touch-action: manipulation; }
 #edit-del { color: #ff6961; }
 
+/* ---- the canvas in Edit: a grid, handles round the chosen control, a fine step, a nudge pad ---- */
+body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1px); background-size: 5% 5%; }
+#handles { position: fixed; z-index: 7; pointer-events: none; border: 1.5px dashed var(--accent); border-radius: 4px; box-sizing: border-box; }
+#handles[hidden] { display: none; }
+#handles .hd { position: absolute; width: 14px; height: 14px; background: var(--accent); border-radius: 3px; pointer-events: auto; box-sizing: border-box; }
+#handles .hd[data-h="nw"] { left: -7px; top: -7px; }
+#handles .hd[data-h="ne"] { right: -7px; top: -7px; }
+#handles .hd[data-h="sw"] { left: -7px; bottom: -7px; }
+#handles .hd[data-h="se"] { right: -7px; bottom: -7px; }
+#handles .hd.rot { left: 50%; top: -26px; margin-left: -7px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: var(--bg); }
+#h-read { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font-size: 10.5px; color: var(--muted); background: rgba(11, 11, 13, 0.75); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+#movepad { position: fixed; z-index: 8; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 5px; box-sizing: border-box; }
+#movepad[hidden] { display: none; }
+#movepad-top { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 0 2px 4px; }
+#movepad-x { width: 22px; height: 22px; font-size: 11px; }
+#movepad-grid { display: grid; grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(2, 30px); gap: 3px; }
+#movepad-grid button { font-size: 12px; touch-action: manipulation; }
+#movepad-grid [data-m="up"] { grid-column: 2; grid-row: 1; }
+#movepad-grid [data-m="left"] { grid-column: 1; grid-row: 2; }
+#movepad-grid [data-m="down"] { grid-column: 2; grid-row: 2; }
+#movepad-grid [data-m="right"] { grid-column: 3; grid-row: 2; }
+#edit-step { display: flex; gap: 2px; }
+#edit-step button { height: 26px; padding: 0 7px; font-size: 12px; }
+#edit-step button.on { background: var(--accent); border-color: var(--accent); }
+
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }
 #voice-view { position: fixed; top: calc(48px + var(--st)); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); box-sizing: border-box; overflow-y: auto; }

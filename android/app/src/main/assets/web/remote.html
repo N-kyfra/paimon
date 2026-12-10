@@ -48,6 +48,19 @@
 
   <!-- Gamepad: each button presses the key set for it (Keys), or is a real controller's -->
   <section id="game" class="game-only" dir="ltr">
+    <!-- The canvas in Edit: handles round the chosen control (corners resize, the round one turns it) -->
+    <div id="handles" hidden>
+      <div class="hd" data-h="nw"></div><div class="hd" data-h="ne"></div><div class="hd" data-h="sw"></div><div class="hd" data-h="se"></div>
+      <div class="hd rot" data-h="rot">⟳</div>
+      <div id="h-read"></div>
+    </div>
+    <!-- A small pad by the chosen control: nudge it by the fine step, one press at a time -->
+    <div id="movepad" hidden>
+      <div id="movepad-top"><span>px</span><button id="movepad-x">✕</button></div>
+      <div id="movepad-grid">
+        <button data-m="up">▲</button><button data-m="left">◀</button><button data-m="right">▶</button><button data-m="down">▼</button>
+      </div>
+    </div>
     <button class="g shoulder trigger" id="g-lt" data-id="lt">LT</button>
     <button class="g shoulder bumper" id="g-lb" data-id="lb">LB</button>
     <button class="g shoulder bumper" id="g-rb" data-id="rb">RB</button>
@@ -77,6 +90,7 @@
        set its key; add buttons of your own. Saved as you go (Remote.kt's layout). -->
   <div id="edit-top" class="game-only" hidden>
     <span data-i18n>Drag to move · tap to change</span>
+    <span id="edit-step"><button data-step="1" class="on">1</button><button data-step="5">5</button><button data-step="10">10</button></span>
     <button id="edit-add">+ <span data-i18n>Button</span></button>
     <button id="edit-reset" data-i18n>Reset</button>
     <button id="edit-haptic">Vibration: on</button>
