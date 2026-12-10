@@ -1031,7 +1031,7 @@
     sel = id;
     movepadClosed = false;
     $('edit-bar').hidden = !id;
-    if (!id) { redraw(); return; }
+    if (!id) { $('kb-panel').hidden = true; redraw(); return; }
     const el = unitEl(id);
     el.classList.add('sel');
     const it = itemOf(id);
@@ -1048,7 +1048,8 @@
       fillKeys(custom ? it.target || 'key' : 'pad');
       $('edit-key').value = custom ? (it.key || '') : padKey(id);
       $('edit-vk').hidden = !custom || (it.target || 'key') !== 'key';
-      $('edit-kb-btn').hidden = false; // the full AZERTY keyboard for any button, a standard one too
+      $('kb-panel').hidden = false; // the keys right in the panel, no window over the gamepad
+      kbFill();
       $('edit-label').value = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
     }
     $('edit-del').hidden = false; // any control goes, a template's too
@@ -1083,7 +1084,7 @@
     unitEl(sel).dataset.target = it.target;
     fillKeys(it.target);
     $('edit-key').value = it.key || '';
-    $('edit-vk').hidden = $('edit-kb-btn').hidden = it.target !== 'key';
+    $('edit-vk').hidden = it.target !== 'key';
     save();
   };
   $('edit-vk').onchange = () => {
@@ -1098,7 +1099,6 @@
     $('edit-key').value = code;
     save();
   };
-  $('edit-kb-btn').onclick = () => { if (!sel) return; $('kb-panel').hidden = false; kbFill(); };
   $('kb-close').onclick = () => { $('kb-panel').hidden = true; };
 
   // ---- a control's look: its colour, its pressed colour, its icon (fitted or stretched) ----
@@ -1716,11 +1716,16 @@
     editing = true;
     document.body.classList.add('editing');
     $('edit-top').hidden = false;
+    $('edit-add').hidden = false;
+    $('edit-profile').textContent = (currentProfile() || {}).name || '';
   }
   function editEnd() {
     if (!editing) return;
     editing = false;
     $('preset-panel').hidden = true;
+    $('edit-menu').hidden = true;
+    $('kb-panel').hidden = true;
+    $('edit-add').hidden = true;
     select(null);
     document.body.classList.remove('editing');
     $('edit-top').hidden = true;
@@ -1729,6 +1734,14 @@
   }
   $('b-edit').onclick = editStart;
   $('edit-done').onclick = editEnd;
+  // The top bar: back, the profile's name, Done. The rest (Reset, Presets, Whole screen, Vibration,
+  // Export, Import, the step) is in the ⋮ menu.
+  const currentProfile = () => { const l = libLoad(); return l.profiles.find((p) => p.id === l.current) || null; };
+  $('edit-menu-btn').onclick = () => { $('edit-menu').hidden = false; };
+  $('edit-menu-close').onclick = () => { $('edit-menu').hidden = true; };
+  $('edit-back').onclick = () => { if (opts.mode === 'library') toLibrary(); else editEnd(); };
+  $('edit-export').onclick = () => { const p = currentProfile(); if (!p) return; $('edit-menu').hidden = true; exportSheet(p); };
+  $('edit-import').onclick = () => { $('edit-menu').hidden = true; importSheet(); };
   // Testing from the editor: the profile live (its real feedback); Done is back in the editor, with
   // the same layout (it is saved as it changes).
   $('edit-test').onclick = () => { editEnd(); $('test-bar').hidden = false; };

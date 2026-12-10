@@ -642,5 +642,7 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Test": "Test",
   "Export": "Dışa aktar",
   "Import": "İçe aktar",
-  "Undo": "Geri al"
+  "Undo": "Geri al",
+  "Menu": "Menü",
+  "Back": "Geri"
 } };

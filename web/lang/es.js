@@ -642,5 +642,7 @@ window.TwinDeskWeb = { lang: 'es', messages: {
   "Test": "Probar",
   "Export": "Exportar",
   "Import": "Importar",
-  "Undo": "Deshacer"
+  "Undo": "Deshacer",
+  "Menu": "Menú",
+  "Back": "Atrás"
 } };
