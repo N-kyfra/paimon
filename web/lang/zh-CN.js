@@ -628,5 +628,9 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Use": "使用",
   "Vibration": "振动",
   "Help": "帮助",
-  "As a Bluetooth gamepad": "作为蓝牙游戏手柄"
+  "As a Bluetooth gamepad": "作为蓝牙游戏手柄",
+  "Joystick": "摇杆",
+  "Steering wheel": "方向盘",
+  "Pedals": "踏板",
+  "Add": "添加"
 } };

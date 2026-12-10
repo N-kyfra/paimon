@@ -646,6 +646,90 @@
   };
   stick($('rs'), rsMove);
 
+  // A custom control's own input, by its type (the + sheet): clusters reuse the gamepad's buttons (so
+  // Keys sets them), a joystick the sticks, a trackpad the pointer, a wheel the scrolling.
+  function buildType(el, c) {
+    const type = c.type || 'button';
+    if (type === 'button') return bindButton(el);
+    if (type === 'dpad' || type === 'abxy' || type === 'pedals') {
+      const parts = type === 'dpad' ? [['up', '▲'], ['left', '◀'], ['right', '▶'], ['down', '▼']]
+        : type === 'abxy' ? [['y', 'Y'], ['x', 'X'], ['b', 'B'], ['a', 'A']] : [['lt', 'LT'], ['rt', 'RT']];
+      for (const [id, txt] of parts) {
+        const b = document.createElement('button');
+        b.className = 'sub ' + id;
+        b.dataset.id = id;
+        b.textContent = txt;
+        el.append(b);
+        bindButton(b);
+      }
+      return;
+    }
+    if (type === 'joystick') {
+      const knob = document.createElement('div');
+      knob.className = 'knob';
+      el.append(knob);
+      return stick(el, (x, y) => {
+        if (asPad()) return padSet('lx', x, 'ly', y);
+        const T = 0.4;
+        lsSet('lsUp', y < -T); lsSet('lsDown', y > T); lsSet('lsLeft', x < -T); lsSet('lsRight', x > T);
+      });
+    }
+    if (type === 'trackpad') {
+      let pid = null, lx = 0, ly = 0, moved = false;
+      el.addEventListener('pointerdown', (e) => {
+        if (pid != null) return;
+        e.preventDefault();
+        pid = e.pointerId;
+        el.setPointerCapture(pid);
+        lx = e.clientX; ly = e.clientY; moved = false;
+        el.classList.add('active');
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
+        if (moved) move(dx * opts.speed, dy * opts.speed);
+      });
+      const end = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null;
+        el.classList.remove('active');
+        if (!moved) { tapKey('Mouse0'); tick(); }
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      return;
+    }
+    if (type === 'wheel') {
+      let pid = null, ly = 0;
+      el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); ly = e.clientY; });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        wy += (ly - e.clientY) * 0.8;
+        ly = e.clientY;
+        if (!queued) { queued = true; requestAnimationFrame(flush); }
+      });
+      const end = (e) => { if (e.pointerId === pid) pid = null; };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      return;
+    }
+    if (type === 'steering') {
+      let pid = null, lx = 0;
+      el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); lx = e.clientX; });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - lx;
+        lx = e.clientX;
+        if (dx < -2) { lsSet('left', true); lsSet('right', false); } else if (dx > 2) { lsSet('right', true); lsSet('left', false); }
+      });
+      const end = (e) => { if (e.pointerId !== pid) return; pid = null; lsSet('left', false); lsSet('right', false); };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+    }
+  }
+
   // A controller plugged into this device (USB-C, or paired to it over Bluetooth, #324): the Gamepad API,
   // read every frame while the Gamepad page is open, through the same sticks and buttons as the touch
   // ones: a real gamepad on the computer (remote.pad) when it takes one, else their keys. The standard
@@ -800,14 +884,15 @@
   window.addEventListener('resize', redraw);
 
   function makeCustom(c) {
-    const el = document.createElement('button');
-    el.className = 'g custom';
+    const type = c.type || 'button';
+    const el = document.createElement(type === 'button' ? 'button' : 'div');
+    el.className = 'g custom' + (type === 'button' ? '' : ' ct ct-' + type);
     el.dataset.id = c.id;
     el.dataset.unit = c.id;
     el.dataset.key = c.key || '';
     el.dataset.def = 'Btn';
     $('game').append(el);
-    bindButton(el);
+    buildType(el, c);
     place(el, c);
     return el;
   }
@@ -890,14 +975,33 @@
     select(null);
     save();
   };
-  $('edit-add').onclick = () => {
-    if (layout.custom.length >= 24) return;
-    const c = { id: `c${Date.now().toString(36)}`, label: 'Btn', key: '', x: 0.5, y: 0.55, s: 1 };
-    layout.custom.push(c);
-    makeCustom(c);
-    select(c.id);
-    save();
-  };
+  $('edit-add').onclick = () => { $('type-panel').hidden = false; typeList(); };
+
+  // The eight types of control the + adds: each is a custom control with its own look and input.
+  const TYPES = [
+    ['button', t('Button')], ['joystick', t('Joystick')], ['dpad', t('D-pad')], ['abxy', 'A B X Y'],
+    ['trackpad', t('Trackpad')], ['wheel', t('Scroll')], ['steering', t('Steering wheel')], ['pedals', t('Pedals')],
+  ];
+  function typeList() {
+    const box = $('type-list');
+    box.textContent = '';
+    for (const [type, label] of TYPES) {
+      const b = document.createElement('button');
+      b.dataset.type = type;
+      b.textContent = label;
+      b.onclick = () => {
+        if (layout.custom.length >= 24) return;
+        const c = { id: `c${Date.now().toString(36)}`, type, label: type === 'button' ? 'Btn' : '', key: '', x: 0.5, y: 0.55, s: 1 };
+        layout.custom.push(c);
+        makeCustom(c);
+        $('type-panel').hidden = true;
+        select(c.id);
+        save();
+      };
+      box.append(b);
+    }
+  }
+  $('type-close').onclick = () => { $('type-panel').hidden = true; };
   $('edit-reset').onclick = () => {
     layoutApply({ items: {}, custom: [] });
     select(null);

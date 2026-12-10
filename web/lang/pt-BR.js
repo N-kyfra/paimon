@@ -628,5 +628,9 @@ window.TwinDeskWeb = { lang: 'pt-BR', messages: {
   "Use": "Usar",
   "Vibration": "Vibração",
   "Help": "Ajuda",
-  "As a Bluetooth gamepad": "Como controle Bluetooth"
+  "As a Bluetooth gamepad": "Como controle Bluetooth",
+  "Joystick": "Joystick",
+  "Steering wheel": "Volante",
+  "Pedals": "Pedais",
+  "Add": "Adicionar"
 } };

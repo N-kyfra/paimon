@@ -147,6 +147,34 @@ body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 25
 #edit-step button { height: 26px; padding: 0 7px; font-size: 12px; }
 #edit-step button.on { background: var(--accent); border-color: var(--accent); }
 
+/* ---- adding a control: the type sheet, and each type's look ---- */
+#type-panel { position: fixed; inset: 0; z-index: 7; background: rgba(11, 11, 13, 0.97); display: flex; flex-direction: column; padding: 12px 16px calc(12px + var(--sb)); box-sizing: border-box; }
+#type-panel[hidden] { display: none; }
+#type-panel header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#type-panel header b { flex: 1; font-size: 16px; }
+#type-panel header button { height: 34px; padding: 0 14px; }
+#type-list { flex: 1; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; align-content: start; }
+#type-list button { height: 48px; font-size: 14px; }
+.ct { background: rgba(28, 28, 30, 0.66); border: 1px solid var(--line); box-sizing: border-box; }
+.ct-dpad, .ct-abxy { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px; padding: 7px; width: 34vmin; height: 34vmin; }
+.ct .sub { border-radius: 10px; font-size: 12px; font-weight: 600; }
+.ct-dpad .sub[data-id="up"] { grid-column: 2; grid-row: 1; }
+.ct-dpad .sub[data-id="left"] { grid-column: 1; grid-row: 2; }
+.ct-dpad .sub[data-id="right"] { grid-column: 3; grid-row: 2; }
+.ct-dpad .sub[data-id="down"] { grid-column: 2; grid-row: 3; }
+.ct-abxy .sub[data-id="y"] { grid-column: 2; grid-row: 1; }
+.ct-abxy .sub[data-id="x"] { grid-column: 1; grid-row: 2; }
+.ct-abxy .sub[data-id="b"] { grid-column: 3; grid-row: 2; }
+.ct-abxy .sub[data-id="a"] { grid-column: 2; grid-row: 3; }
+.ct-pedals { display: flex; gap: 5px; padding: 7px; width: 18vmin; height: 30vmin; }
+.ct-pedals .sub { flex: 1; border-radius: 12px; }
+.ct-joystick { border-radius: 50%; display: grid; place-items: center; width: 30vmin; height: 30vmin; }
+.ct-joystick .knob { width: 42%; height: 42%; border-radius: 50%; background: var(--accent); opacity: 0.85; }
+.ct-trackpad { border-radius: 14px; width: 44vmin; height: 26vmin; }
+.ct-trackpad.active { border-color: var(--accent); }
+.ct-wheel { border-radius: 12px; width: 12vmin; height: 32vmin; background-image: repeating-linear-gradient(0deg, var(--line) 0 2px, transparent 2px 10%); }
+.ct-steering { border-radius: 50% 50% 14px 14px; width: 40vmin; height: 16vmin; }
+
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }
 #voice-view { position: fixed; top: calc(48px + var(--st)); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); box-sizing: border-box; overflow-y: auto; }

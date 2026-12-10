@@ -628,5 +628,9 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Use": "Использовать",
   "Vibration": "Вибрация",
   "Help": "Справка",
-  "As a Bluetooth gamepad": "Как Bluetooth-геймпад"
+  "As a Bluetooth gamepad": "Как Bluetooth-геймпад",
+  "Joystick": "Джойстик",
+  "Steering wheel": "Руль",
+  "Pedals": "Педали",
+  "Add": "Добавить"
 } };

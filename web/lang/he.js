@@ -628,5 +628,9 @@ window.TwinDeskWeb = { lang: 'he', messages: {
   "Use": "השתמש",
   "Vibration": "רטט",
   "Help": "עזרה",
-  "As a Bluetooth gamepad": "כבקר משחק Bluetooth"
+  "As a Bluetooth gamepad": "כבקר משחק Bluetooth",
+  "Joystick": "ג׳ויסטיק",
+  "Steering wheel": "הגה",
+  "Pedals": "דוושות",
+  "Add": "הוסף"
 } };
