@@ -626,5 +626,7 @@ window.TwinDeskWeb = { lang: 'he', messages: {
   "No presets yet: name the layout and Save.": "אין קביעות עדיין: תן שם לפריסה ושמור.",
   "Presets": "קביעות",
   "Use": "השתמש",
-  "Vibration": "רטט"
+  "Vibration": "רטט",
+  "Help": "עזרה",
+  "As a Bluetooth gamepad": "כבקר משחק Bluetooth"
 } };

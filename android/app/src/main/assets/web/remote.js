@@ -174,10 +174,10 @@
     render();
   };
 
-  // The ✕: closes at once; opened from the Deck (opts.locked) only held down, so a stray touch can't leave.
+  // The ✕: closes at once; while a Deck-opened gamepad plays (opts.locked) only held down, so a stray touch can't leave.
   // opts arrives after this script runs (TD.ready), so locked is read when the button is used.
   const HOLD_CLOSE_MS = 1200;
-  const locked = () => opts.locked === true;
+  const locked = () => opts.locked === true && modeNow() === 'gamepad';
   const closeNow = () => {
     if (opts.mode === 'library' && modeNow() === 'gamepad') { toLibrary(); return; } // back to the tiles
     releaseAll();
@@ -741,7 +741,9 @@
     const custom = Array.isArray(l && l.custom) ? l.custom.filter((c) => c && typeof c.id === 'string').slice(0, 24) : [];
     layout = { items: {}, custom };
     for (const id of Object.keys(UNITS)) {
-      layout.items[id] = typeof items[id] === 'object' && items[id] ? items[id] : {};
+      const it = typeof items[id] === 'object' && items[id] ? items[id] : {};
+      // A blank profile (or a control never placed): hidden until the person places it explicitly.
+      layout.items[id] = placed(it) ? it : { ...it, hide: true };
       place(unitEl(id), layout.items[id]);
     }
     for (const c of custom) makeCustom(c);
@@ -1013,10 +1015,13 @@
   // it is hidden (a game that hides the arrow keys hides the d-pad).
   const CLUSTER = { ls: ['lsUp', 'lsLeft', 'lsDown', 'lsRight'], dpad: ['up', 'down', 'left', 'right'], abxy: ['a', 'b', 'x', 'y'] };
   const hiddenItem = (it) => it && it.hide === true;
+  // Placed: a control shows only once it was explicitly put somewhere (edited, or made by a
+  // template). A blank profile has nothing, so nothing shows until the person places it.
+  const placed = (it) => !!it && (typeof it.x === 'number' || typeof it.y === 'number' || typeof it.s === 'number' || it.label != null);
   function shownUnit(items, id) {
-    if (hiddenItem(items[id])) return false;
+    if (hiddenItem(items[id]) || !placed(items[id])) return false;
     const group = CLUSTER[id];
-    return group ? group.some((g) => !hiddenItem(items[g])) : true;
+    return group ? group.some((g) => !hiddenItem(items[g]) && placed(items[g])) : true;
   }
 
   function dot(x, y, label, big, own) {
@@ -1169,6 +1174,8 @@
   function create(tpl) {
     const l = libLoad();
     const p = { id: newId(), name: tpl ? tpl.name : t('Gamepad'), tone: tpl ? tpl.tone : 0, updated: Date.now(), pad: {}, layout: { items: {}, custom: [] } };
+    // Blank: nothing on screen, so every control is hidden until the person places it themselves.
+    if (!tpl) for (const id of Object.keys(UNITS)) p.layout.items[id] = { hide: true };
     if (tpl) applyTemplate(p, tpl);
     l.profiles.push(p);
     l.current = p.id;
@@ -1265,6 +1272,16 @@
   };
   $('lib-close').onclick = () => { if (modeNow() === 'gamepad') toLibrary(); else TD.event('close'); };
   $('lib-sheet-cancel').onclick = sheetClose;
+  // The library's help: what the gamepad is, and the Bluetooth gamepad card (the app shows it).
+  $('lib-help').onclick = () => {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = t("One gamepad per game: open a game's profile and the phone is a controller. The left stick acts as WASD and the right stick as the mouse; Keys sets what each button presses.");
+    sheet(t('Help'), '', [
+      p,
+      row(t('As a Bluetooth gamepad'), '', () => { sheetClose(); TD.event('btpad'); }),
+    ]);
+  };
 
   function editStart() {
     releaseAll();

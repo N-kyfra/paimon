@@ -317,16 +317,20 @@ class Remote(core: Core) : Feature(core) {
 class RemoteActivity : ComponentActivity() {
     private var host: WebHost? = null
     private var mode = "pad"
-    // Opened from the Deck's Gamepad tile: no accidental way out. The ✕ is held down (remote.js)
-    // and Back is too: held for HOLD_MS, or pressed twice for a gesture Back no key event reaches.
+    // Opened from the Deck's Gamepad tile: while a gamepad plays, no accidental way out. The ✕ is held
+    // down (remote.js) and Back is too: held for HOLD_MS, or pressed twice for a gesture Back no key
+    // event reaches. The library itself closes normally.
     private var locked = false
+    private var backLock: OnBackPressedCallback? = null
     private var backAt = 0L
+    // The library's Help › As a Bluetooth gamepad: the app's card, in a dialog over the page.
+    private val btSheet = androidx.compose.runtime.mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = when (val m = intent.getStringExtra("mode")) { "gamepad", "voice", "air", "present", "library" -> m; else -> "pad" }
-        locked = mode == "gamepad" && intent.getBooleanExtra("locked", false)
-        if (locked) onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+        locked = intent.getBooleanExtra("locked", false)
+        backLock = object : OnBackPressedCallback(locked && mode == "gamepad") {
             private var last = 0L
             override fun handleOnBackPressed() {
                 val now = SystemClock.uptimeMillis()
@@ -334,7 +338,7 @@ class RemoteActivity : ComponentActivity() {
                 last = now
                 Toast.makeText(this@RemoteActivity, tr("Hold Back to leave the gamepad"), Toast.LENGTH_SHORT).show()
             }
-        })
+        }.also { if (locked) onBackPressedDispatcher.addCallback(this, it) }
         if (mode == "gamepad") requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         // The library of profiles: any way up (a tile is played sideways, and the page asks for it).
         if (mode == "library") requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -359,9 +363,12 @@ class RemoteActivity : ComponentActivity() {
                 "keyboard" -> host?.keyboard(true)
                 "padReset" -> Core.get(this).remote.resetPad() // the gamepad's Keys › Reset
                 "keyboardOff" -> host?.keyboard(false)
-                // A profile played from the library: held sideways; back in the library: any way up.
-                "landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                "library" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                // A profile played from the library: held sideways (and locked when the Deck opened it);
+                // back in the library: any way up, a normal exit.
+                "landscape" -> { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE; backLock?.isEnabled = locked }
+                "library" -> { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; backLock?.isEnabled = false }
+                // The library's Help › As a Bluetooth gamepad: the card in a dialog.
+                "btpad" -> btSheet.value = true
             }
         }
         host = h
@@ -374,13 +381,29 @@ class RemoteActivity : ComponentActivity() {
                 WindowInsetsCompat.CONSUMED
             }
             setContentView(frame)
-        } else setContentView(h.view)
+        } else {
+            val root = android.widget.FrameLayout(this)
+            root.addView(h.view, android.widget.FrameLayout.LayoutParams(-1, -1))
+            // Zero-sized on purpose: the dialog is a window of its own, and the page keeps every touch.
+            root.addView(androidx.compose.ui.platform.ComposeView(this).apply {
+                setContent {
+                    Theme {
+                        if (btSheet.value) androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { btSheet.value = false },
+                            confirmButton = { androidx.compose.material3.TextButton(onClick = { btSheet.value = false }) { androidx.compose.material3.Text(tr("Done")) } },
+                            text = { BtPadCard(Core.get(this@RemoteActivity)) },
+                        )
+                    }
+                }
+            }, android.widget.FrameLayout.LayoutParams(0, 0))
+            setContentView(root)
+        }
     }
 
     // The presentation remote: the volume keys go back (up) and forward (down) a slide, as on a clicker.
-    // The locked gamepad: Back leaves only held down.
+    // The locked gamepad: Back leaves only held down, and only while it plays.
     override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
-        if (locked && e.keyCode == KeyEvent.KEYCODE_BACK) {
+        if (locked && backLock?.isEnabled == true && e.keyCode == KeyEvent.KEYCODE_BACK) {
             when (e.action) {
                 KeyEvent.ACTION_DOWN -> { if (e.repeatCount == 0) backAt = SystemClock.uptimeMillis(); return true }
                 KeyEvent.ACTION_UP -> {

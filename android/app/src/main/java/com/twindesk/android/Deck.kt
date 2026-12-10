@@ -838,9 +838,9 @@ private fun ColumnScope.TileSpace(core: Core, d: Deck, space: JSONObject, pageOf
                     when {
                         editing -> open = t.optString("id")
                         a.optString("k") == "nav" -> when (a.optString("what")) {
-                            // The gamepad full screen, locked: its exit is held down (RemoteActivity).
+                            // The library of profiles; a profile played from it keeps the Deck's lock.
                             "gamepad" -> ctx.startActivity(
-                                Intent(ctx, RemoteActivity::class.java).putExtra("mode", "gamepad").putExtra("locked", true)
+                                Intent(ctx, RemoteActivity::class.java).putExtra("mode", "library").putExtra("locked", true)
                             )
                             "page" -> toPage(pages.indexOfFirst { it.optString("id") == a.optString("to") })
                             "next" -> toPage(pi + 1)
