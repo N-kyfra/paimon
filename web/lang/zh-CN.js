@@ -632,5 +632,7 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Joystick": "摇杆",
   "Steering wheel": "方向盘",
   "Pedals": "踏板",
-  "Add": "添加"
+  "Add": "添加",
+  "Media": "媒体",
+  "Mouse": "鼠标"
 } };

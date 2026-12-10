@@ -632,5 +632,7 @@ window.TwinDeskWeb = { lang: 'pt-BR', messages: {
   "Joystick": "Joystick",
   "Steering wheel": "Volante",
   "Pedals": "Pedais",
-  "Add": "Adicionar"
+  "Add": "Adicionar",
+  "Media": "Mídia",
+  "Mouse": "Mouse"
 } };

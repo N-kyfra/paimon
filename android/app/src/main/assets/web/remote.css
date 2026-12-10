@@ -175,6 +175,19 @@ body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 25
 .ct-wheel { border-radius: 12px; width: 12vmin; height: 32vmin; background-image: repeating-linear-gradient(0deg, var(--line) 0 2px, transparent 2px 10%); }
 .ct-steering { border-radius: 50% 50% 14px 14px; width: 40vmin; height: 16vmin; }
 
+/* ---- a control's target and its full AZERTY keyboard ---- */
+#edit-target { max-width: 92px; }
+#edit-vk { width: 62px; }
+#edit-kb-btn { height: 26px; padding: 0 6px; }
+#kb-panel { position: fixed; inset: 0; z-index: 7; background: rgba(11, 11, 13, 0.98); display: flex; flex-direction: column; padding: 8px 10px calc(8px + var(--sb)); box-sizing: border-box; }
+#kb-panel[hidden] { display: none; }
+#kb-panel header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+#kb-panel header b { flex: 1; font-size: 15px; }
+#kb-panel header button { height: 32px; padding: 0 12px; }
+#kb-keys { flex: 1; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 4px; }
+.kb-row { display: flex; gap: 3px; }
+.kb-row button { flex: 1; height: 34px; min-width: 0; padding: 0 2px; font-size: 12px; border-radius: 8px; touch-action: manipulation; }
+
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }
 #voice-view { position: fixed; top: calc(48px + var(--st)); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); box-sizing: border-box; overflow-y: auto; }

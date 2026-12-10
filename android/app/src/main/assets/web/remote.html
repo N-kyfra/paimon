@@ -100,10 +100,17 @@
   <div id="edit-bar" class="game-only" hidden>
     <b id="edit-name"></b>
     <label class="edit-size"><span data-i18n>Size</span> <input id="edit-size" type="range" min="0.5" max="2" step="0.05"></label>
-    <label id="edit-key-row"><span data-i18n>Key</span> <select id="edit-key"></select></label>
+    <label id="edit-key-row"><span data-i18n>Key</span> <select id="edit-target"></select> <select id="edit-key"></select>
+      <input id="edit-vk" type="number" min="1" max="254" inputmode="numeric"><span>VK</span><button id="edit-kb-btn">⌨</button></label>
     <label id="edit-label-row"><span data-i18n>Label</span> <input id="edit-label" maxlength="12" autocomplete="off"></label>
     <button id="edit-hide" data-i18n>Hide</button>
     <button id="edit-del" data-i18n>Delete</button>
+  </div>
+
+  <!-- The keys of a control (Keyboard): a full AZERTY keyboard, function keys and numpad -->
+  <div id="kb-panel" class="game-only" hidden>
+    <header><b data-i18n>Keyboard</b><button id="kb-close" data-i18n>Close</button></header>
+    <div id="kb-keys"></div>
   </div>
 
   <!-- Presets by game: the layout saved under a name, kept on this device -->

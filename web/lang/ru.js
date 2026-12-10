@@ -632,5 +632,7 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Joystick": "Джойстик",
   "Steering wheel": "Руль",
   "Pedals": "Педали",
-  "Add": "Добавить"
+  "Add": "Добавить",
+  "Media": "Медиа",
+  "Mouse": "Мышь"
 } };

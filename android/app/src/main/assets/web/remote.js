@@ -557,20 +557,38 @@
   function bindButton(el) {
     const id = el.dataset.id;
     const custom = el.classList.contains('custom');
-    let pressed = null; // the key, or true (the real gamepad's)
+    // What it sends: a custom control's target (Keyboard, Gamepad, Media, Mouse - the edit bar), or a
+    // gamepad control's own key, or the real gamepad's button when the computer takes one.
+    const send = (down) => {
+      if (custom) {
+        const target = el.dataset.target || 'key';
+        const code = el.dataset.key || '';
+        if (target === 'pad') return padButton(code || 'a', down);
+        if (code === 'wheelUp' || code === 'wheelDown') {
+          if (down) { wy += code === 'wheelUp' ? -3 : 3; if (!queued) { queued = true; requestAnimationFrame(flush); } }
+          return;
+        }
+        if (code) press(code, down);
+        return;
+      }
+      if (asPad()) return padButton(id, down);
+      const k = padKey(id);
+      if (k) press(k, down);
+    };
+    let pressed = false;
     const up = () => {
-      if (pressed == null) return;
+      if (!pressed) return;
+      pressed = false;
       el.classList.remove('down');
-      if (pressed === true) padButton(id, false); else press(pressed, false);
-      pressed = null;
+      send(false);
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
-      if (pressed != null) return;
-      pressed = custom ? (el.dataset.key || '') : asPad() ? true : padKey(id);
+      if (pressed) return;
+      pressed = true;
       el.classList.add('down');
-      if (pressed === true) padButton(id, true); else press(pressed, true);
+      send(true);
       if (haptic) tick();
     });
     el.addEventListener('pointerup', up);
@@ -912,6 +930,73 @@
   }
   const save = () => { try { TD.setLayout(JSON.stringify(layout)); } catch (_) { /* older app */ } };
 
+  // ---- what a control sends (the edit bar): Keyboard, Gamepad, Media or Mouse; then its key ----
+  const TARGETS = () => [['key', t('Keyboard')], ['pad', t('Gamepad')], ['media', t('Media')], ['mouse', t('Mouse')]];
+  const PAD_KEYS = [['a', 'A'], ['b', 'B'], ['x', 'X'], ['y', 'Y'], ['lb', 'LB'], ['rb', 'RB'], ['lt', 'LT'], ['rt', 'RT'], ['back', 'Back'], ['start', 'Start'], ['l3', 'L3'], ['r3', 'R3'], ['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']];
+  const MEDIA_KEYS = [['MediaPlayPause', 'Play / pause'], ['MediaPause', 'Pause'], ['MediaTrackNext', 'Next'], ['MediaTrackPrevious', 'Previous'], ['AudioVolumeUp', 'Volume +'], ['AudioVolumeDown', 'Volume −'], ['AudioVolumeMute', 'Mute']];
+  const MOUSE_KEYS = [['Mouse0', 'Left'], ['Mouse1', 'Right'], ['Mouse2', 'Middle'], ['wheelUp', 'Wheel up'], ['wheelDown', 'Wheel down']];
+  function fillTargets() {
+    const s = $('edit-target');
+    if (s.options.length) return;
+    for (const [v, n] of TARGETS()) s.add(new Option(n, v));
+  }
+  function fillKeys(target) {
+    const k = $('edit-key');
+    const list = target === 'pad' ? PAD_KEYS : target === 'media' ? MEDIA_KEYS : target === 'mouse' ? MOUSE_KEYS : (opts.keys || []);
+    k.textContent = '';
+    for (const [code, name] of list) k.add(new Option(name, code));
+  }
+  // A Windows virtual-key code (1..254) as the key event's code, for the ones a game uses.
+  function vkCode(vk) {
+    if (vk >= 0x30 && vk <= 0x39) return 'Digit' + (vk - 0x30);
+    if (vk >= 0x41 && vk <= 0x5A) return 'Key' + String.fromCharCode(vk);
+    if (vk >= 0x60 && vk <= 0x69) return 'Numpad' + (vk - 0x60);
+    if (vk >= 0x70 && vk <= 0x7B) return 'F' + (vk - 0x6F);
+    return {
+      0x08: 'Backspace', 0x09: 'Tab', 0x0D: 'Enter', 0x1B: 'Escape', 0x20: 'Space', 0x25: 'ArrowLeft', 0x26: 'ArrowUp', 0x27: 'ArrowRight', 0x28: 'ArrowDown',
+      0x10: 'ShiftLeft', 0x11: 'ControlLeft', 0x12: 'AltLeft', 0x5B: 'MetaLeft', 0x2E: 'Delete', 0x24: 'Home', 0x23: 'End', 0x21: 'PageUp', 0x22: 'PageDown',
+      0x6A: 'NumpadMultiply', 0x6B: 'NumpadAdd', 0x6D: 'NumpadSubtract', 0x6E: 'NumpadDecimal', 0x6F: 'NumpadDivide',
+      0xBA: 'Semicolon', 0xBB: 'Equal', 0xBC: 'Comma', 0xBD: 'Minus', 0xBE: 'Period', 0xBF: 'Slash', 0xC0: 'Backquote', 0xDB: 'BracketLeft', 0xDC: 'Backslash', 0xDD: 'BracketRight', 0xDE: 'Quote',
+    }[vk] || '';
+  }
+
+  // The full AZERTY keyboard (the ⌨ by a Keyboard target): each key is the code of the key at that
+  // place on the keyboard, so a French layout types the letter written on it.
+  const KB_ROWS = [
+    [['Échap', 'Escape'], ['F1', 'F1'], ['F2', 'F2'], ['F3', 'F3'], ['F4', 'F4'], ['F5', 'F5'], ['F6', 'F6'], ['F7', 'F7'], ['F8', 'F8'], ['F9', 'F9'], ['F10', 'F10'], ['F11', 'F11'], ['F12', 'F12']],
+    [['&', 'Digit1'], ['é', 'Digit2'], ['"', 'Digit3'], ["'", 'Digit4'], ['(', 'Digit5'], ['-', 'Digit6'], ['è', 'Digit7'], ['_', 'Digit8'], ['ç', 'Digit9'], ['à', 'Digit0'], [')', 'Minus'], ['=', 'Equal'], ['⌫', 'Backspace']],
+    [['Tab', 'Tab'], ['A', 'KeyQ'], ['Z', 'KeyW'], ['E', 'KeyE'], ['R', 'KeyR'], ['T', 'KeyT'], ['Y', 'KeyY'], ['U', 'KeyU'], ['I', 'KeyI'], ['O', 'KeyO'], ['P', 'KeyP'], ['^', 'BracketLeft'], ['$', 'BracketRight'], ['Entrée', 'Enter']],
+    [['Maj', 'ShiftLeft'], ['Q', 'KeyA'], ['S', 'KeyS'], ['D', 'KeyD'], ['F', 'KeyF'], ['G', 'KeyG'], ['H', 'KeyH'], ['J', 'KeyJ'], ['K', 'KeyK'], ['L', 'KeyL'], ['M', 'Semicolon'], ['ù', 'Quote'], ['*', 'Backslash'], ['Entrée', 'Enter']],
+    [['Ctrl', 'ControlLeft'], ['Alt', 'AltLeft'], ['Win', 'MetaLeft'], ['W', 'KeyZ'], ['X', 'KeyX'], ['C', 'KeyC'], ['V', 'KeyV'], ['B', 'KeyB'], ['N', 'KeyN'], [',', 'Comma'], [';', 'Period'], [':', 'Slash'], ['Maj', 'ShiftRight'], ['Ctrl', 'ControlRight'], ['Alt', 'AltRight']],
+    [['Espace', 'Space'], ['←', 'ArrowLeft'], ['↑', 'ArrowUp'], ['↓', 'ArrowDown'], ['→', 'ArrowRight']],
+    [['7', 'Numpad7'], ['8', 'Numpad8'], ['9', 'Numpad9'], ['/', 'NumpadDivide'], ['4', 'Numpad4'], ['5', 'Numpad5'], ['6', 'Numpad6'], ['*', 'NumpadMultiply']],
+    [['1', 'Numpad1'], ['2', 'Numpad2'], ['3', 'Numpad3'], ['-', 'NumpadSubtract'], ['0', 'Numpad0'], [',', 'NumpadDecimal'], ['+', 'NumpadAdd'], ['⏎', 'NumpadEnter']],
+  ];
+  function kbFill() {
+    const box = $('kb-keys');
+    box.textContent = '';
+    for (const row of KB_ROWS) {
+      const r = document.createElement('div');
+      r.className = 'kb-row';
+      for (const [label, code] of row) {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.onclick = () => {
+          if (!sel || !isCustom(sel)) return;
+          const it = itemOf(sel);
+          it.key = code;
+          unitEl(sel).dataset.key = code;
+          fillKeys('key');
+          $('edit-key').value = code;
+          save();
+          $('kb-panel').hidden = true;
+        };
+        r.append(b);
+      }
+      box.append(r);
+    }
+  }
+
   // The bar under a selected control: its size, key, label, Hide (or Show), Delete (one of yours).
   function select(id) {
     for (const el of document.querySelectorAll('#game [data-unit].sel')) el.classList.remove('sel');
@@ -929,9 +1014,13 @@
     $('edit-key-row').hidden = !keyed;
     $('edit-label-row').hidden = !keyed;
     if (keyed) {
-      const k = $('edit-key');
-      if (!k.options.length) for (const [code, name] of opts.keys || []) k.add(new Option(name, code));
-      k.value = custom ? (it.key || '') : padKey(id);
+      $('edit-target').hidden = !custom;
+      fillTargets();
+      if (custom) $('edit-target').value = it.target || 'key';
+      fillKeys(custom ? it.target || 'key' : 'pad');
+      $('edit-key').value = custom ? (it.key || '') : padKey(id);
+      $('edit-vk').hidden = !custom || (it.target || 'key') !== 'key';
+      $('edit-kb-btn').hidden = !custom || (it.target || 'key') !== 'key';
       $('edit-label').value = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
     }
     $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
@@ -949,9 +1038,33 @@
   $('edit-key').onchange = () => {
     if (!sel) return;
     const code = $('edit-key').value;
-    if (isCustom(sel)) { itemOf(sel).key = code; unitEl(sel).dataset.key = code; save(); }
+    if (isCustom(sel)) { const it = itemOf(sel); it.key = code; unitEl(sel).dataset.key = code; save(); }
     else { TD.setPad(sel, code); opts.pad = { ...opts.pad, [sel]: code }; }
   };
+  $('edit-target').onchange = () => {
+    if (!sel || !isCustom(sel)) return;
+    const it = itemOf(sel);
+    it.target = $('edit-target').value;
+    unitEl(sel).dataset.target = it.target;
+    fillKeys(it.target);
+    $('edit-key').value = it.key || '';
+    $('edit-vk').hidden = $('edit-kb-btn').hidden = it.target !== 'key';
+    save();
+  };
+  $('edit-vk').onchange = () => {
+    const vk = Math.round(Number($('edit-vk').value));
+    if (!sel || !isCustom(sel) || !(vk >= 1 && vk <= 254)) return;
+    const code = vkCode(vk);
+    if (!code) { $('edit-vk').value = ''; return; }
+    const it = itemOf(sel);
+    it.key = code;
+    unitEl(sel).dataset.key = code;
+    fillKeys('key');
+    $('edit-key').value = code;
+    save();
+  };
+  $('edit-kb-btn').onclick = () => { if (!sel || !isCustom(sel)) return; $('kb-panel').hidden = false; kbFill(); };
+  $('kb-close').onclick = () => { $('kb-panel').hidden = true; };
   $('edit-label').oninput = () => {
     if (!sel) return;
     const it = itemOf(sel);
