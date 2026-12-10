@@ -1491,7 +1491,7 @@
       row(t('Rename'), '', () => nameSheet(p)),
       row(t('Duplicate'), '', () => duplicate(p)),
       row(t('Reset'), '', () => reset(p)),
-      row(t('Export to a file (next step)'), '', () => {}, true),
+      row(t('Export'), '', () => exportSheet(p)),
       row(t('Delete'), 'danger', (b) => {
         if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = t('Tap again to delete'); return; }
         sheetClose();
@@ -1518,6 +1518,45 @@
     });
     sheet(t('Name'), t('A name you know the game by.'), [input, save]);
     setTimeout(() => input.focus(), 60);
+  }
+
+  // Export and import a profile as JSON: the exported text pastes back in any version.
+  function jsonBox(text) {
+    const ta = document.createElement('textarea');
+    ta.className = 'lb-json';
+    ta.value = text || '';
+    ta.setAttribute('autocomplete', 'off');
+    ta.setAttribute('spellcheck', 'false');
+    return ta;
+  }
+  function exportSheet(p) {
+    const ta = jsonBox(JSON.stringify(p, null, 2));
+    const copy = row(t('Copy'), 'primary', (b) => {
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      b.textContent = ok ? t('Copied') : t('Copy');
+    });
+    sheet(t('Export'), '', [ta, copy]);
+    setTimeout(() => ta.focus(), 60);
+  }
+  function importSheet() {
+    const ta = jsonBox('');
+    const go = row(t('Import'), 'primary', () => {
+      let p = null;
+      try { p = JSON.parse(ta.value || 'null'); } catch (_) { p = null; }
+      if (!p || typeof p !== 'object' || !p.layout || typeof p.layout !== 'object') { ta.classList.add('bad'); return; }
+      const l = libLoad();
+      p.id = newId();
+      p.name = String(p.name || t('Gamepad')).slice(0, 40);
+      p.updated = Date.now();
+      l.profiles.push(p);
+      libSave();
+      sheetClose();
+      libRender();
+    });
+    sheet(t('Import'), '', [ta, go]);
+    setTimeout(() => ta.focus(), 60);
   }
 
   function newSheet() {
@@ -1646,6 +1685,7 @@
       row(t('As a Bluetooth gamepad'), '', () => { sheetClose(); TD.event('btpad'); }),
     ]);
   };
+  $('lib-import').onclick = () => importSheet();
 
   function editStart() {
     releaseAll();
@@ -1668,6 +1708,10 @@
   }
   $('b-edit').onclick = editStart;
   $('edit-done').onclick = editEnd;
+  // Testing from the editor: the profile live (its real feedback); Done is back in the editor, with
+  // the same layout (it is saved as it changes).
+  $('edit-test').onclick = () => { editEnd(); $('test-bar').hidden = false; };
+  $('test-stop').onclick = () => { $('test-bar').hidden = true; editStart(); };
 
   // While editing, a touch on a control moves it (or, without moving, selects it) and presses nothing:
   // caught on its way down to the control, before the control's own handlers.

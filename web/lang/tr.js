@@ -638,5 +638,8 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Fit": "Sığdır",
   "Fill": "Doldur",
   "Colour": "Renk",
-  "Whole screen": "Tüm ekran"
+  "Whole screen": "Tüm ekran",
+  "Test": "Test",
+  "Export": "Dışa aktar",
+  "Import": "İçe aktar"
 } };

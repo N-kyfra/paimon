@@ -196,6 +196,12 @@ body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 25
 .g.custom.down { background: var(--press, var(--accent)) !important; border-color: var(--press, var(--accent)) !important; }
 #edit-bar input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
 
+/* ---- testing from the editor, and a profile's JSON ---- */
+#test-bar { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--card); border-radius: 0 0 14px 14px; font-size: 13px; }
+#test-bar[hidden] { display: none; }
+.lb-json { width: 100%; height: 180px; font: 12px monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-sizing: border-box; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+.lb-json.bad { border-color: #ff6961; }
+
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }
 #voice-view { position: fixed; top: calc(48px + var(--st)); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); box-sizing: border-box; overflow-y: auto; }

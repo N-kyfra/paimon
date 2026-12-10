@@ -96,6 +96,7 @@
     <button id="edit-haptic">Vibration: on</button>
     <button id="edit-presets" data-i18n>Presets</button>
     <button id="edit-surface" data-i18n>Whole screen</button>
+    <button id="edit-test" data-i18n>Test</button>
     <button id="edit-done" data-i18n>Done</button>
   </div>
   <div id="edit-bar" class="game-only" hidden>
@@ -128,6 +129,12 @@
     <div id="preset-list"></div>
   </div>
 
+  <!-- Testing: the profile live, its real feedback; Done goes back to the editor -->
+  <div id="test-bar" class="game-only" hidden>
+    <span data-i18n>Test</span>
+    <button id="test-stop" data-i18n>Done</button>
+  </div>
+
   <!-- Adding a control (Edit › +): the eight types -->
   <div id="type-panel" class="game-only" hidden>
     <header><b data-i18n>Add</b><button id="type-close" data-i18n>Close</button></header>
@@ -142,6 +149,7 @@
     <header id="lib-top">
       <b data-i18n>Gamepad library</b>
       <button id="lib-help" aria-label="Help">?</button>
+      <button id="lib-import" aria-label="Import">📥</button>
       <button id="lib-grid" class="on" aria-label="Grid">▦</button>
       <button id="lib-listview" aria-label="List">☰</button>
       <button id="lib-close" aria-label="Close">✕</button>

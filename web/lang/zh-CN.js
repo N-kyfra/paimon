@@ -638,5 +638,8 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Fit": "适应",
   "Fill": "拉伸",
   "Colour": "颜色",
-  "Whole screen": "整个屏幕"
+  "Whole screen": "整个屏幕",
+  "Test": "测试",
+  "Export": "导出",
+  "Import": "导入"
 } };

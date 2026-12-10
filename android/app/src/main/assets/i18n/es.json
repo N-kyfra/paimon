@@ -1469,5 +1469,8 @@
   "Pedals": "Pedales",
   "Fit": "Ajustar",
   "Fill": "Rellenar",
-  "Whole screen": "Toda la pantalla"
+  "Whole screen": "Toda la pantalla",
+  "Test": "Probar",
+  "Export": "Exportar",
+  "Import": "Importar"
 }

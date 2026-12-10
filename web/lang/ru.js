@@ -638,5 +638,8 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Fit": "Вписать",
   "Fill": "Растянуть",
   "Colour": "Цвет",
-  "Whole screen": "Весь экран"
+  "Whole screen": "Весь экран",
+  "Test": "Тест",
+  "Export": "Экспорт",
+  "Import": "Импорт"
 } };
