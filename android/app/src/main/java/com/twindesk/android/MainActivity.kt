@@ -245,6 +245,12 @@ private fun them(core: Core) = core.host?.name ?: core.hosts().firstOrNull()?.na
 // is on Bluetooth, saying so, with Connect with Wi-Fi Direct (WifiGate).
 private fun wifiOnly(core: Core, t: Tab) = (t == Tab.Sound || t == Tab.Photos) && core.host != null && core.link.ble
 
+// Gamepad opens the library of profiles straight away (its tiles), from the sidebar, More and the
+// bottom bar alike: no in-between page. Page() routes Tab.Gamepad to the library when this is set.
+private fun openTab(ctx: android.content.Context, t: Tab) {
+    if (t == Tab.Gamepad) ctx.startActivity(Intent(ctx, RemoteActivity::class.java).putExtra("mode", "library"))
+}
+
 @Composable
 fun App(core: Core, resumed: Int) {
     val v by core.version.collectAsState()
@@ -358,7 +364,8 @@ fun App(core: Core, resumed: Int) {
     Box(Modifier.fillMaxSize().background(pal.content)) {
         if (wide) {
             Row(Modifier.safeDrawingPadding()) {
-                Sidebar(core, v, tab) { tab = it }
+                val ctx = LocalContext.current
+                Sidebar(core, v, tab) { t -> if (t == Tab.Gamepad) openTab(ctx, t) else tab = t }
                 // the page in a rounded sheet beside the sidebar, as the phone's under its branding
                 Box(Modifier.weight(1f).fillMaxHeight().padding(top = 10.dp, end = 10.dp, bottom = 10.dp).clip(RoundedCornerShape(28.dp)).background(pal.sheet)) {
                     Page(core, v, resumed, tab, Modifier.fillMaxSize())
@@ -368,8 +375,10 @@ fun App(core: Core, resumed: Int) {
             // Back: through the pages visited, in order (More counts as one); with none left,
             // Android's own Back (leaves the app).
             val history = remember { androidx.compose.runtime.mutableStateListOf<Pair<Tab, Boolean>>() }
+            val ctx = LocalContext.current
             val go = { t: Tab, m: Boolean ->
-                if ((tab to more) != (t to m)) {
+                if (t == Tab.Gamepad) openTab(ctx, t) // the library straight away, no in-between page
+                else if ((tab to more) != (t to m)) {
                     history.add(tab to more)
                     if (history.size > 40) history.removeAt(0)
                     tab = t; more = m
@@ -1556,16 +1565,13 @@ private fun GamepadPage(core: Core) {
     val open = { ctx.startActivity(Intent(ctx, RemoteActivity::class.java).putExtra("mode", "library")) }
     @Suppress("UNUSED_VARIABLE") val v = core.version.collectAsState().value // redraw on Core changes
     PageHead(tr("Gamepad"), tr("One gamepad per game: open a game's profile and the phone is a controller. The left stick acts as WASD and the right stick as the mouse; Keys sets what each button presses."))
-    MacCard {
-        MacRow(tr("Your profiles"), tr("In the library: {count}", "count" to core.remote.profileCount), first = true) {
-            Primary(tr("Open library")) { open() }
-        }
-    }
+    BtPadCard(core)
 }
 
 // As a Bluetooth gamepad (BtPad.kt): any computer, the Mac too, no driver and no TwinDesk there.
+// Also shown from the gamepad library's Help (Remote.kt), hence internal.
 @Composable
-private fun BtPadCard(core: Core) {
+internal fun BtPadCard(core: Core) {
     @Suppress("UNUSED_VARIABLE") val v = core.version.collectAsState().value // redraw on Core changes (Compose skips it otherwise: same core); read here, so it subscribes
     val ctx = LocalContext.current
     val made = core.btPadMade

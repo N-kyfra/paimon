@@ -626,5 +626,7 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "No presets yet: name the layout and Save.": "Профилей пока нет: назовите раскладку и сохраните.",
   "Presets": "Профили",
   "Use": "Использовать",
-  "Vibration": "Вибрация"
+  "Vibration": "Вибрация",
+  "Help": "Справка",
+  "As a Bluetooth gamepad": "Как Bluetooth-геймпад"
 } };
