@@ -36,7 +36,7 @@
     POOL_MAX_HOPS: 9, // one less than MAX_DEVICES: enough for a chain of ten (duplicates are dropped, so no storms)
     BLE_TIMEOUT_MS: 20000, // the same through Bluetooth, where one big message takes seconds
     PAIR_TIMEOUT_MS: 120000, // the pairing code's life: 2 minutes (a new QR and code per attempt)
-    UNAUTH_TIMEOUT_MS: 70000, // Mac closes sockets that never authenticate
+    UNAUTH_TIMEOUT_MS: 130000, // sockets that never authenticate are closed; above PAIR_TIMEOUT_MS (2 min), which a pairing may legitimately take
     RECONNECT_MS: [1000, 2000, 3000], // Windows: then keep using the last value
     MAX_PAYLOAD: 16 * 1024 * 1024,
     SAS_LABEL: 'macshare-sas-v1',
