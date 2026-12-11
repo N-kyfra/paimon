@@ -1463,5 +1463,18 @@
   "Hold Back to leave the gamepad": "Удерживайте «Назад», чтобы выйти из геймпада",
   "Game name": "Название игры",
   "Connect to your computer to see the Deck.": "Подключитесь к компьютеру, чтобы увидеть Deck.",
-  "Help": "Справка"
+  "Help": "Справка",
+  "Joystick": "Джойстик",
+  "Steering wheel": "Руль",
+  "Pedals": "Педали",
+  "Fit": "Вписать",
+  "Fill": "Растянуть",
+  "Whole screen": "Весь экран",
+  "Test": "Тест",
+  "Export": "Экспорт",
+  "Import": "Импорт",
+  "Undo": "Отменить",
+  "Menu": "Меню",
+  "Copy style": "Копировать стиль",
+  "Paste style": "Вставить стиль"
 }

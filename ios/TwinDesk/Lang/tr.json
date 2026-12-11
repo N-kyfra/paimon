@@ -1091,5 +1091,22 @@
   "Use": "Kullan",
   "Vibration": "Titreşim",
   "Help": "Yardım",
-  "As a Bluetooth gamepad": "Bluetooth oyun kumandası olarak"
+  "As a Bluetooth gamepad": "Bluetooth oyun kumandası olarak",
+  "Joystick": "Joystick",
+  "Steering wheel": "Direksiyon",
+  "Pedals": "Pedallar",
+  "Trackpad": "İzleme dörtgeni",
+  "Mouse": "Fare",
+  "Fit": "Sığdır",
+  "Fill": "Doldur",
+  "Colour": "Renk",
+  "Whole screen": "Tüm ekran",
+  "Test": "Test",
+  "Export": "Dışa aktar",
+  "Import": "İçe aktar",
+  "Undo": "Geri al",
+  "Menu": "Menü",
+  "Back": "Geri",
+  "Copy style": "Stili kopyala",
+  "Paste style": "Stili yapıştır"
 }

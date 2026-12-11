@@ -1463,5 +1463,18 @@
   "Hold Back to leave the gamepad": "Oyun kumandasından çıkmak için Geri tuşunu basılı tutun",
   "Game name": "Oyun adı",
   "Connect to your computer to see the Deck.": "Deck’i görmek için bilgisayarınıza bağlanın.",
-  "Help": "Yardım"
+  "Help": "Yardım",
+  "Joystick": "Joystick",
+  "Steering wheel": "Direksiyon",
+  "Pedals": "Pedallar",
+  "Fit": "Sığdır",
+  "Fill": "Doldur",
+  "Whole screen": "Tüm ekran",
+  "Test": "Test",
+  "Export": "Dışa aktar",
+  "Import": "İçe aktar",
+  "Undo": "Geri al",
+  "Menu": "Menü",
+  "Copy style": "Stili kopyala",
+  "Paste style": "Stili yapıştır"
 }

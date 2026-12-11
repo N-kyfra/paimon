@@ -27,6 +27,17 @@
   const HAPTIC_KEY = 'gamepad.haptic';
   let haptic = (() => { try { return localStorage.getItem(HAPTIC_KEY) !== '0'; } catch (_) { return true; } })();
   const $ = (id) => document.getElementById(id);
+  // An icon from the page's one set (24 × 24, 2 px stroke, currentColor), never a glyph character.
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function iconEl(name) {
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'ic');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(svgNS, 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.append(use);
+    return svg;
+  }
   // The app's language (I18n.kt through TD.tr): {name} parts filled from vars, English without the app.
   const lang = typeof TD.lang === 'function' ? TD.lang() : 'en';
   document.documentElement.lang = lang;
@@ -347,7 +358,7 @@
     ['Esc', 'Escape'], ['Tab', 'Tab'], ['Ctrl', 'ControlLeft', true], ['Alt', 'AltLeft', true], ['Shift', 'ShiftLeft', true], ['Win', 'MetaLeft', true],
     ['←', 'ArrowLeft'], ['↑', 'ArrowUp'], ['↓', 'ArrowDown'], ['→', 'ArrowRight'],
     ['⌫', 'Backspace'], ['Enter', 'Enter'], ['Del', 'Delete'], ['Home', 'Home'], ['End', 'End'], ['PgUp', 'PageUp'], ['PgDn', 'PageDown'], ['F5', 'F5'],
-    ['⏯', 'MediaPlayPause'], ['⏮', 'MediaTrackPrevious'], ['⏭', 'MediaTrackNext'], ['Vol −', 'AudioVolumeDown'], ['Vol +', 'AudioVolumeUp'], ['Mute', 'AudioVolumeMute'],
+    ['Play', 'MediaPlayPause'], ['Prev', 'MediaTrackPrevious'], ['Next', 'MediaTrackNext'], ['Vol −', 'AudioVolumeDown'], ['Vol +', 'AudioVolumeUp'], ['Mute', 'AudioVolumeMute'],
   ];
   const mods = new Map(); // code -> its button, while it's held for the next key
   function dropMods() {
@@ -557,20 +568,38 @@
   function bindButton(el) {
     const id = el.dataset.id;
     const custom = el.classList.contains('custom');
-    let pressed = null; // the key, or true (the real gamepad's)
+    // What it sends: a custom control's target (Keyboard, Gamepad, Media, Mouse - the edit bar), or a
+    // gamepad control's own key, or the real gamepad's button when the computer takes one.
+    const send = (down) => {
+      if (custom) {
+        const target = el.dataset.target || 'key';
+        const code = el.dataset.key || '';
+        if (target === 'pad') return padButton(code || 'a', down);
+        if (code === 'wheelUp' || code === 'wheelDown') {
+          if (down) { wy += code === 'wheelUp' ? -3 : 3; if (!queued) { queued = true; requestAnimationFrame(flush); } }
+          return;
+        }
+        if (code) press(code, down);
+        return;
+      }
+      if (asPad()) return padButton(id, down);
+      const k = padKey(id);
+      if (k) press(k, down);
+    };
+    let pressed = false;
     const up = () => {
-      if (pressed == null) return;
+      if (!pressed) return;
+      pressed = false;
       el.classList.remove('down');
-      if (pressed === true) padButton(id, false); else press(pressed, false);
-      pressed = null;
+      send(false);
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
-      if (pressed != null) return;
-      pressed = custom ? (el.dataset.key || '') : asPad() ? true : padKey(id);
+      if (pressed) return;
+      pressed = true;
       el.classList.add('down');
-      if (pressed === true) padButton(id, true); else press(pressed, true);
+      send(true);
       if (haptic) tick();
     });
     el.addEventListener('pointerup', up);
@@ -646,6 +675,90 @@
   };
   stick($('rs'), rsMove);
 
+  // A custom control's own input, by its type (the + sheet): clusters reuse the gamepad's buttons (so
+  // Keys sets them), a joystick the sticks, a trackpad the pointer, a wheel the scrolling.
+  function buildType(el, c) {
+    const type = c.type || 'button';
+    if (type === 'button') return bindButton(el);
+    if (type === 'dpad' || type === 'abxy' || type === 'pedals') {
+      const parts = type === 'dpad' ? [['up', 'arrow-up'], ['left', 'arrow-left'], ['right', 'arrow-right'], ['down', 'arrow-down']]
+        : type === 'abxy' ? [['y', 'Y'], ['x', 'X'], ['b', 'B'], ['a', 'A']] : [['lt', 'LT'], ['rt', 'RT']];
+      for (const [id, txt] of parts) {
+        const b = document.createElement('button');
+        b.className = 'sub ' + id;
+        b.dataset.id = id;
+        if (type === 'dpad') b.append(iconEl(txt)); else b.textContent = txt;
+        el.append(b);
+        bindButton(b);
+      }
+      return;
+    }
+    if (type === 'joystick') {
+      const knob = document.createElement('div');
+      knob.className = 'knob';
+      el.append(knob);
+      return stick(el, (x, y) => {
+        if (asPad()) return padSet('lx', x, 'ly', y);
+        const T = 0.4;
+        lsSet('lsUp', y < -T); lsSet('lsDown', y > T); lsSet('lsLeft', x < -T); lsSet('lsRight', x > T);
+      });
+    }
+    if (type === 'trackpad') {
+      let pid = null, lx = 0, ly = 0, moved = false;
+      el.addEventListener('pointerdown', (e) => {
+        if (pid != null) return;
+        e.preventDefault();
+        pid = e.pointerId;
+        el.setPointerCapture(pid);
+        lx = e.clientX; ly = e.clientY; moved = false;
+        el.classList.add('active');
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
+        if (moved) move(dx * opts.speed, dy * opts.speed);
+      });
+      const end = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null;
+        el.classList.remove('active');
+        if (!moved) { tapKey('Mouse0'); tick(); }
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      return;
+    }
+    if (type === 'wheel') {
+      let pid = null, ly = 0;
+      el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); ly = e.clientY; });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        wy += (ly - e.clientY) * 0.8;
+        ly = e.clientY;
+        if (!queued) { queued = true; requestAnimationFrame(flush); }
+      });
+      const end = (e) => { if (e.pointerId === pid) pid = null; };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      return;
+    }
+    if (type === 'steering') {
+      let pid = null, lx = 0;
+      el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); lx = e.clientX; });
+      el.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - lx;
+        lx = e.clientX;
+        if (dx < -2) { lsSet('left', true); lsSet('right', false); } else if (dx > 2) { lsSet('right', true); lsSet('left', false); }
+      });
+      const end = (e) => { if (e.pointerId !== pid) return; pid = null; lsSet('left', false); lsSet('right', false); };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+    }
+  }
+
   // A controller plugged into this device (USB-C, or paired to it over Bluetooth, #324): the Gamepad API,
   // read every frame while the Gamepad page is open, through the same sticks and buttons as the touch
   // ones: a real gamepad on the computer (remote.pad) when it takes one, else their keys. The standard
@@ -696,6 +809,8 @@
   // x and y the control's middle as a share of the screen (kept by Remote.kt, TD.setLayout). ----
   const UNITS = { lt: 'LT', lb: 'LB', rb: 'RB', rt: 'RT', back: t('gamepad|Back'), start: t('gamepad|Start'), ls: t('Left stick'), rs: t('Right stick'), dpad: t('D-pad'), abxy: 'A B X Y', l3: 'L3', r3: 'R3' };
   const KEYED = ['lt', 'lb', 'rb', 'rt', 'back', 'start', 'l3', 'r3']; // one button, one key
+  // A key's name as the app lists it (KeyA -> A), for what a button shows.
+  const keyLabel = (code) => { const k = (opts.keys || []).find((x) => x[0] === code); return k ? k[1] : code; };
   let layout = { items: {}, custom: [] };
   let layoutIn = false; // the saved one is applied once (opts come again on every change)
   let editing = false;
@@ -716,21 +831,149 @@
     el.style.top = at ? `${clamp(it.y) * 100}vh` : '';
     el.style.right = at ? 'auto' : '';
     el.style.bottom = at ? 'auto' : '';
-    const s = Number(it.s) || 1;
-    el.style.transform = `${at ? 'translate(-50%, -50%) ' : ''}${s !== 1 ? `scale(${s})` : ''}`.trim();
+    const sx = (Number(it.s) || 1) * (Number(it.w) || 1);
+    const sy = (Number(it.s) || 1) * (Number(it.h) || 1);
+    const rot = Number(it.r) || 0;
+    el.style.transform = [
+      at ? 'translate(-50%, -50%)' : '',
+      sx !== 1 || sy !== 1 ? `scale(${sx}, ${sy})` : '',
+      rot ? `rotate(${rot}deg)` : '',
+    ].filter(Boolean).join(' ');
     el.classList.toggle('off', it.hide === true);
-    if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) el.textContent = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
+    if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) {
+      // What it presses, unless a title is set (the person's own, or the control's name).
+      const shown = el.classList.contains('custom') && el.dataset.key ? keyLabel(el.dataset.key) : '';
+      const txt = (typeof it.label === 'string' && it.label) || shown || el.dataset.def || '';
+      const lab = el.querySelector('.lab');
+      if (lab) lab.textContent = txt; else el.textContent = txt;
+    }
+    // Its colours (normal and pressed) and its icon, fitted or stretched.
+    el.style.background = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '';
+    if (/^#[0-9a-f]{6}$/i.test(it.down || '')) el.style.setProperty('--press', it.down); else el.style.removeProperty('--press');
+    const img = el.querySelector('img.ico');
+    if (img) {
+      img.hidden = !it.icon;
+      if (it.icon) img.src = it.icon;
+      img.style.objectFit = it.fit === 'fill' ? 'fill' : 'contain';
+    }
   }
 
+  // ---- the canvas: a grid, handles round the chosen control (corners resize, the round one turns
+  // it), and its place and size while editing ----
+
+  function drawHandles() {
+    const box = $('handles');
+    const el = sel && editing ? unitEl(sel) : null;
+    box.hidden = !el;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const it = itemOf(sel);
+    Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    // Too near the top bar: the turn and pencil buttons go under the control instead.
+    box.classList.toggle('low', r.top < BAR_TOP_MIN + 40);
+    $('h-read').textContent = `X ${Math.round(((r.left + r.width / 2) / window.innerWidth) * 100)}% · Y ${Math.round(((r.top + r.height / 2) / window.innerHeight) * 100)}% · ${Math.round(r.width)}×${Math.round(r.height)} px`;
+  }
+  function redraw() { drawHandles(); }
+
+  let hDrag = null; // {h, pid, sx, sy, w0, h0, r0, el}
+  $('handles').addEventListener('pointerdown', (e) => {
+    const h = e.target.dataset && e.target.dataset.h;
+    if (!h || !sel) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const it = itemOf(sel);
+    const el = unitEl(sel);
+    hDrag = { h, pid: e.pointerId, sx: e.clientX, sy: e.clientY, w0: Number(it.w) || 1, h0: Number(it.h) || 1, r0: el.getBoundingClientRect(), el };
+    // Capture on the handle itself: its moves still bubble up to #handles, and no control drag runs.
+    try { e.target.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+  });
+  $('handles').addEventListener('pointermove', (e) => {
+    if (!hDrag || e.pointerId !== hDrag.pid || !sel) return;
+    const it = itemOf(sel);
+    const { h, r0 } = hDrag;
+    if (h === 'rot') {
+      const deg = Math.atan2(e.clientY - (r0.top + r0.height / 2), e.clientX - (r0.left + r0.width / 2)) * 180 / Math.PI + 90;
+      it.r = Math.round((deg + 360) % 360);
+    } else {
+      const dx = e.clientX - hDrag.sx, dy = e.clientY - hDrag.sy;
+      const MIN = 32; // px: the smallest touchable control
+      // One axis per edge, both on a corner; the size follows the finger.
+      if (h.includes('e') || h.includes('w')) it.w = Math.round(Math.max(0.3, hDrag.w0 * Math.max(MIN, r0.width + (h.includes('e') ? dx : -dx)) / r0.width) * 100) / 100;
+      if (h.includes('s') || h.includes('n')) it.h = Math.round(Math.max(0.3, hDrag.h0 * Math.max(MIN, r0.height + (h.includes('s') ? dy : -dy)) / r0.height) * 100) / 100;
+      place(hDrag.el, it);
+      // The opposite side stays put: the centre moves by half the size change.
+      const r1 = hDrag.el.getBoundingClientRect();
+      if (h.includes('w')) it.x = clamp((r0.right - r1.width / 2) / window.innerWidth);
+      else if (h.includes('e')) it.x = clamp((r0.left + r1.width / 2) / window.innerWidth);
+      if (h.includes('n')) it.y = clamp((r0.bottom - r1.height / 2) / window.innerHeight);
+      else if (h.includes('s')) it.y = clamp((r0.top + r1.height / 2) / window.innerHeight);
+    }
+    place(hDrag.el, it);
+    redraw();
+  });
+  const hEnd = (e) => { if (!hDrag || e.pointerId !== hDrag.pid) return; hDrag = null; save(); };
+  $('handles').addEventListener('pointerup', hEnd);
+  $('handles').addEventListener('pointercancel', hEnd);
+  window.addEventListener('resize', redraw);
+
+  // ---- the pencil: what one control is (its key, name, look), and its style to copy onto another ----
+  const styleOf = (it) => Object.fromEntries(Object.entries({ s: it.s, w: it.w, h: it.h, r: it.r, color: it.color, down: it.down, icon: it.icon, fit: it.fit }).filter(([, v]) => v !== undefined));
+  function penSheet() {
+    if (!sel) return;
+    const it = itemOf(sel);
+    sheet(t('Button'), '', [
+      row(t('Key'), 'primary', () => { sheetClose(); $('kb-panel').hidden = false; kbFill(); }),
+      row(t('Name'), '', () => penName(it)),
+      row(t('Appearance'), '', () => { sheetClose(); }),
+      row(t('Copy style'), '', () => { layout.style = styleOf(it); save(); }),
+      row(t('Paste style'), '', (b) => {
+        if (!layout.style) { b.classList.add('off'); return; }
+        Object.assign(it, layout.style);
+        place(unitEl(sel), it);
+        save();
+        sheetClose();
+      }),
+      row(t('More'), '', () => { sheetClose(); }),
+    ]);
+  }
+  function penName(it) {
+    const input = document.createElement('input');
+    input.className = 'lb-name';
+    input.maxLength = 12;
+    input.value = it.label || '';
+    sheet(t('Name'), '', [input, row(t('Save'), 'primary', () => {
+      it.label = input.value.slice(0, 12);
+      place(unitEl(sel), it);
+      save();
+      sheetClose();
+    })]);
+    setTimeout(() => input.focus(), 60);
+  }
+  $('pen').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    penSheet();
+  });
+
   function makeCustom(c) {
-    const el = document.createElement('button');
-    el.className = 'g custom';
+    const type = c.type || 'button';
+    const el = document.createElement(type === 'button' ? 'button' : 'div');
+    el.className = 'g custom' + (type === 'button' ? '' : ' ct ct-' + type);
     el.dataset.id = c.id;
     el.dataset.unit = c.id;
     el.dataset.key = c.key || '';
     el.dataset.def = 'Btn';
+    if (type === 'button') { // its icon (an imported picture) under its title
+      const img = document.createElement('img');
+      img.className = 'ico';
+      img.alt = '';
+      el.append(img);
+      const lab = document.createElement('span');
+      lab.className = 'lab';
+      el.append(lab);
+    }
     $('game').append(el);
-    bindButton(el);
+    buildType(el, c);
     place(el, c);
     return el;
   }
@@ -739,7 +982,7 @@
     for (const el of document.querySelectorAll('#game .custom')) el.remove();
     const items = l && typeof l.items === 'object' && l.items ? l.items : {};
     const custom = Array.isArray(l && l.custom) ? l.custom.filter((c) => c && typeof c.id === 'string').slice(0, 24) : [];
-    layout = { items: {}, custom };
+    layout = { items: {}, custom, surface: l && l.surface === true, style: l && l.style && typeof l.style === 'object' ? l.style : null };
     for (const id of Object.keys(UNITS)) {
       const it = typeof items[id] === 'object' && items[id] ? items[id] : {};
       // A blank profile (or a control never placed): hidden until the person places it explicitly.
@@ -750,43 +993,343 @@
   }
   const save = () => { try { TD.setLayout(JSON.stringify(layout)); } catch (_) { /* older app */ } };
 
+  // ---- what a control sends (the edit bar): Keyboard, Gamepad, Media or Mouse; then its key ----
+  const TARGETS = () => [['key', t('Keyboard')], ['pad', t('Gamepad')], ['media', t('Media')], ['mouse', t('Mouse')]];
+  const PAD_KEYS = [['a', 'A'], ['b', 'B'], ['x', 'X'], ['y', 'Y'], ['lb', 'LB'], ['rb', 'RB'], ['lt', 'LT'], ['rt', 'RT'], ['back', 'Back'], ['start', 'Start'], ['l3', 'L3'], ['r3', 'R3'], ['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']];
+  const MEDIA_KEYS = [['MediaPlayPause', 'Play / pause'], ['MediaPause', 'Pause'], ['MediaTrackNext', 'Next'], ['MediaTrackPrevious', 'Previous'], ['AudioVolumeUp', 'Volume +'], ['AudioVolumeDown', 'Volume −'], ['AudioVolumeMute', 'Mute']];
+  const MOUSE_KEYS = [['Mouse0', 'Left'], ['Mouse1', 'Right'], ['Mouse2', 'Middle'], ['wheelUp', 'Wheel up'], ['wheelDown', 'Wheel down']];
+  function fillTargets() {
+    const s = $('edit-target');
+    if (s.options.length) return;
+    for (const [v, n] of TARGETS()) s.add(new Option(n, v));
+  }
+  function fillKeys(target) {
+    const k = $('edit-key');
+    const list = target === 'pad' ? PAD_KEYS : target === 'media' ? MEDIA_KEYS : target === 'mouse' ? MOUSE_KEYS : (opts.keys || []);
+    k.textContent = '';
+    for (const [code, name] of list) k.add(new Option(name, code));
+  }
+  // A Windows virtual-key code (1..254) as the key event's code, for the ones a game uses.
+  function vkCode(vk) {
+    if (vk >= 0x30 && vk <= 0x39) return 'Digit' + (vk - 0x30);
+    if (vk >= 0x41 && vk <= 0x5A) return 'Key' + String.fromCharCode(vk);
+    if (vk >= 0x60 && vk <= 0x69) return 'Numpad' + (vk - 0x60);
+    if (vk >= 0x70 && vk <= 0x7B) return 'F' + (vk - 0x6F);
+    return {
+      0x08: 'Backspace', 0x09: 'Tab', 0x0D: 'Enter', 0x1B: 'Escape', 0x20: 'Space', 0x25: 'ArrowLeft', 0x26: 'ArrowUp', 0x27: 'ArrowRight', 0x28: 'ArrowDown',
+      0x10: 'ShiftLeft', 0x11: 'ControlLeft', 0x12: 'AltLeft', 0x5B: 'MetaLeft', 0x2E: 'Delete', 0x24: 'Home', 0x23: 'End', 0x21: 'PageUp', 0x22: 'PageDown',
+      0x6A: 'NumpadMultiply', 0x6B: 'NumpadAdd', 0x6D: 'NumpadSubtract', 0x6E: 'NumpadDecimal', 0x6F: 'NumpadDivide',
+      0xBA: 'Semicolon', 0xBB: 'Equal', 0xBC: 'Comma', 0xBD: 'Minus', 0xBE: 'Period', 0xBF: 'Slash', 0xC0: 'Backquote', 0xDB: 'BracketLeft', 0xDC: 'Backslash', 0xDD: 'BracketRight', 0xDE: 'Quote',
+    }[vk] || '';
+  }
+
+  // The full AZERTY keyboard (the ⌨ by a Keyboard target): each key is the code of the key at that
+  // place on the keyboard, so a French layout types the letter written on it.
+  // The key that types a character, as Windows names its keys: it names them after a QWERTY board,
+  // so the character decides the key (A is KeyA, not KeyQ), whatever the phone's layout.
+  const CHAR_KEY = (() => {
+    const m = {
+      '&': 'Digit1', 'é': 'Digit2', '"': 'Digit3', "'": 'Digit4', '(': 'Digit5', '-': 'Digit6', 'è': 'Digit7', '_': 'Digit8', 'ç': 'Digit9', 'à': 'Digit0',
+      ')': 'Minus', '=': 'Equal', '^': 'BracketLeft', '$': 'BracketRight', 'ù': 'Quote', '*': 'Backslash',
+      ',': 'Comma', ';': 'Period', ':': 'Slash', '!': 'Slash', '.': 'Period', '/': 'Slash', ' ': 'Space',
+    };
+    for (const c of 'abcdefghijklmnopqrstuvwxyz') m[c] = 'Key' + c.toUpperCase();
+    for (const c of '0123456789') m[c] = 'Digit' + c;
+    return m;
+  })();
+  // A key written on the panel picks the key that types it; a named key (Enter, Numpad7, F1) keeps its code.
+  const kbCode = (label, fallback) => {
+    if (!fallback || /^(Numpad|F\d)/.test(fallback)) return fallback;
+    return CHAR_KEY[label] || CHAR_KEY[String(label).toLowerCase()] || fallback;
+  };
+  const KB_ROWS = [
+    [['Échap', 'Escape'], ['F1', 'F1'], ['F2', 'F2'], ['F3', 'F3'], ['F4', 'F4'], ['F5', 'F5'], ['F6', 'F6'], ['F7', 'F7'], ['F8', 'F8'], ['F9', 'F9'], ['F10', 'F10'], ['F11', 'F11'], ['F12', 'F12']],
+    [['&', 'Digit1'], ['é', 'Digit2'], ['"', 'Digit3'], ["'", 'Digit4'], ['(', 'Digit5'], ['-', 'Digit6'], ['è', 'Digit7'], ['_', 'Digit8'], ['ç', 'Digit9'], ['à', 'Digit0'], [')', 'Minus'], ['=', 'Equal'], ['⌫', 'Backspace']],
+    [['Tab', 'Tab'], ['A', 'KeyQ'], ['Z', 'KeyW'], ['E', 'KeyE'], ['R', 'KeyR'], ['T', 'KeyT'], ['Y', 'KeyY'], ['U', 'KeyU'], ['I', 'KeyI'], ['O', 'KeyO'], ['P', 'KeyP'], ['^', 'BracketLeft'], ['$', 'BracketRight'], ['Entrée', 'Enter']],
+    [['Maj', 'ShiftLeft'], ['Q', 'KeyA'], ['S', 'KeyS'], ['D', 'KeyD'], ['F', 'KeyF'], ['G', 'KeyG'], ['H', 'KeyH'], ['J', 'KeyJ'], ['K', 'KeyK'], ['L', 'KeyL'], ['M', 'Semicolon'], ['ù', 'Quote'], ['*', 'Backslash'], ['Entrée', 'Enter']],
+    [['Ctrl', 'ControlLeft'], ['Alt', 'AltLeft'], ['Win', 'MetaLeft'], ['W', 'KeyZ'], ['X', 'KeyX'], ['C', 'KeyC'], ['V', 'KeyV'], ['B', 'KeyB'], ['N', 'KeyN'], [',', 'Comma'], [';', 'Period'], [':', 'Slash'], ['Maj', 'ShiftRight'], ['Ctrl', 'ControlRight'], ['Alt', 'AltRight']],
+    [['Espace', 'Space'], ['←', 'ArrowLeft'], ['↑', 'ArrowUp'], ['↓', 'ArrowDown'], ['→', 'ArrowRight']],
+    [['7', 'Numpad7'], ['8', 'Numpad8'], ['9', 'Numpad9'], ['/', 'NumpadDivide'], ['4', 'Numpad4'], ['5', 'Numpad5'], ['6', 'Numpad6'], ['*', 'NumpadMultiply']],
+    [['1', 'Numpad1'], ['2', 'Numpad2'], ['3', 'Numpad3'], ['-', 'NumpadSubtract'], ['0', 'Numpad0'], [',', 'NumpadDecimal'], ['+', 'NumpadAdd'], ['⏎', 'NumpadEnter']],
+  ];
+  function kbFill() {
+    const box = $('kb-keys');
+    box.textContent = '';
+    for (const row of KB_ROWS) {
+      const r = document.createElement('div');
+      r.className = 'kb-row';
+      for (const [label, code0] of row) {
+        const code = kbCode(label, code0);
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.onclick = () => {
+          if (!sel) return;
+          if (isCustom(sel)) {
+            const it = itemOf(sel);
+            it.key = code;
+            unitEl(sel).dataset.key = code;
+            fillKeys('key');
+            $('edit-key').value = code;
+            place(unitEl(sel), it);
+          } else {
+            TD.setPad(sel, code);
+            opts.pad = { ...opts.pad, [sel]: code };
+            $('edit-key').value = code;
+          }
+          save();
+          $('kb-panel').hidden = true;
+        };
+        r.append(b);
+      }
+      box.append(r);
+    }
+  }
+
+  // ---- the settings box: taken by its header, its place kept for this profile, reduced to its
+  // header in one tap, and never left over the chosen control ----
+  const EB_PREFIX = 'gamepad.editbar.';
+  let barRestored = false; // its place and folded state are read once per editing session
+  let vkOpen = false; // the VK field is behind its own small button
+  let barMovedAt = -1e9; // a drag just ended: the tap after it does not fold or open the box
+  const ebProfileId = () => {
+    try { const p = currentProfile(); return (p && p.id) || opts.profile || 'default'; } catch (_) { return 'default'; }
+  };
+  const ebStore = () => {
+    try { const v = JSON.parse(localStorage.getItem(EB_PREFIX + ebProfileId()) || 'null'); return v && typeof v === 'object' ? v : null; } catch (_) { return null; }
+  };
+  function ebSave() {
+    const b = $('edit-bar');
+    if (!b || b.hidden) return;
+    const s = { x: b.offsetLeft / Math.max(1, innerWidth), y: b.offsetTop / Math.max(1, innerHeight), collapsed: b.classList.contains('collapsed') };
+    try { localStorage.setItem(EB_PREFIX + ebProfileId(), JSON.stringify(s)); } catch (_) { /* full */ }
+  }
+  const BAR_TOP_MIN = 52; // under the top bar: the box never covers it, wherever it is put
+  function setBarPos(left, top) {
+    const b = $('edit-bar');
+    const w = b.offsetWidth || 320, h = b.offsetHeight || 120;
+    b.style.transform = 'none';
+    b.style.bottom = 'auto';
+    b.style.left = Math.round(Math.max(4, Math.min(Math.max(4, innerWidth - w - 4), left))) + 'px';
+    b.style.top = Math.round(Math.min(Math.max(BAR_TOP_MIN, innerHeight - h - 4), Math.max(BAR_TOP_MIN, top))) + 'px';
+  }
+  function defaultBarPos() {
+    const b = $('edit-bar');
+    setBarPos((innerWidth - (b.offsetWidth || 320)) / 2, innerHeight - (b.offsetHeight || 120) - 8);
+  }
+  function setCollapsed(on, persist = true) {
+    const b = $('edit-bar');
+    b.classList.toggle('collapsed', on);
+    const btn = $('edit-bar-collapse');
+    btn.setAttribute('aria-label', on ? t('Open the settings box') : t('Collapse the settings box'));
+    btn.title = on ? t('Open') : t('Collapse');
+    const use = btn.querySelector('use');
+    if (use) use.setAttribute('href', on ? '#i-chevron-up' : '#i-chevron-down');
+    if (persist) ebSave();
+  }
+  function restoreBar() {
+    const b = $('edit-bar');
+    const s = ebStore();
+    setCollapsed(!!(s && s.collapsed), false);
+    if (s && typeof s.x === 'number' && typeof s.y === 'number') setBarPos(s.x * innerWidth, s.y * innerHeight);
+    else defaultBarPos();
+    barRestored = true;
+  }
+  // A box over the chosen control: it steps aside to the side with room (right, left, above, below).
+  function avoidSelected() {
+    const b = $('edit-bar');
+    if (!sel || b.hidden || b.classList.contains('collapsed')) return;
+    const el = unitEl(sel);
+    if (!el) return;
+    const br = b.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const gap = 8;
+    if (!(br.left < r.right && br.right > r.left && br.top < r.bottom && br.bottom > r.top)) return;
+    const vw = innerWidth, vh = innerHeight, bw = br.width, bh = br.height;
+    const spots = [
+      [r.right + gap, br.top],
+      [r.left - bw - gap, br.top],
+      [br.left, r.top - bh - gap],
+      [br.left, r.bottom + gap],
+    ];
+    const fits = ([x, y]) => x >= gap && y >= BAR_TOP_MIN && x + bw <= vw - gap && y + bh <= vh - gap;
+    const spot = spots.find(fits);
+    if (spot) setBarPos(spot[0], spot[1]);
+    else {
+      // No room anywhere: the side with the most space.
+      const room = [
+        [r.right + gap, br.top, vw - r.right - gap - bw],
+        [r.left - bw - gap, br.top, r.left - gap - bw],
+        [br.left, r.top - bh - gap, r.top - gap - bh],
+        [br.left, r.bottom + gap, vh - r.bottom - gap - bh],
+      ].sort((a, c) => c[2] - a[2])[0];
+      setBarPos(room[0], room[1]);
+    }
+    // Not saved: the spot the person chose stays theirs; this is only a step aside.
+  }
+  const barHead = $('edit-bar-head');
+  let barDrag = null; // {pid, dx, dy, moved}
+  barHead.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    const b = $('edit-bar');
+    barDrag = { pid: e.pointerId, dx: e.clientX - b.offsetLeft, dy: e.clientY - b.offsetTop, moved: false };
+    try { barHead.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+    barHead.classList.add('dragging');
+  });
+  barHead.addEventListener('pointermove', (e) => {
+    if (!barDrag || e.pointerId !== barDrag.pid) return;
+    barDrag.moved = true;
+    setBarPos(e.clientX - barDrag.dx, e.clientY - barDrag.dy);
+  });
+  const barEnd = (e) => {
+    if (!barDrag || e.pointerId !== barDrag.pid) return;
+    const moved = barDrag.moved;
+    barDrag = null;
+    barHead.classList.remove('dragging');
+    if (moved) { barMovedAt = performance.now(); ebSave(); }
+  };
+  barHead.addEventListener('pointerup', barEnd);
+  barHead.addEventListener('pointercancel', barEnd);
+  // Folded, a tap on the header opens the box again (a drag just before it does not).
+  barHead.addEventListener('click', (e) => {
+    if (e.target.closest('button') || performance.now() - barMovedAt < 300) return;
+    if ($('edit-bar').classList.contains('collapsed')) setCollapsed(false);
+  });
+  barHead.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if ($('edit-bar').classList.contains('collapsed')) setCollapsed(false);
+  });
+  $('edit-bar-collapse').onclick = () => {
+    const b = $('edit-bar');
+    setCollapsed(!b.classList.contains('collapsed'));
+    if (!b.classList.contains('collapsed')) avoidSelected();
+  };
+  $('edit-vk-btn').onclick = () => {
+    vkOpen = !vkOpen;
+    $('edit-vk-wrap').hidden = !vkOpen || !sel || !isCustom(sel) || (itemOf(sel).target || 'key') !== 'key';
+    if (vkOpen) { $('edit-vk').value = ''; setTimeout(() => $('edit-vk').focus(), 30); }
+  };
+  $('edit-kb-btn').onclick = () => { if (!sel) return; $('kb-panel').hidden = false; kbFill(); };
+  window.addEventListener('resize', () => { if ($('edit-bar').hidden) return; ebSave(); avoidSelected(); });
+
   // The bar under a selected control: its size, key, label, Hide (or Show), Delete (one of yours).
   function select(id) {
     for (const el of document.querySelectorAll('#game [data-unit].sel')) el.classList.remove('sel');
     sel = id;
     $('edit-bar').hidden = !id;
-    if (!id) return;
+    if (!id) { $('kb-panel').hidden = true; redraw(); return; }
     const el = unitEl(id);
     el.classList.add('sel');
     const it = itemOf(id);
     const custom = isCustom(id);
     $('edit-name').textContent = custom ? (it.label || t('Button')) : UNITS[id];
-    $('edit-size').value = String(Number(it.s) || 1);
     const keyed = custom || KEYED.includes(id);
+    const isKey = custom && (it.target || 'key') === 'key';
     $('edit-key-row').hidden = !keyed;
     $('edit-label-row').hidden = !keyed;
     if (keyed) {
-      const k = $('edit-key');
-      if (!k.options.length) for (const [code, name] of opts.keys || []) k.add(new Option(name, code));
-      k.value = custom ? (it.key || '') : padKey(id);
+      fillTargets();
+      // A built-in control is a Gamepad key: the type still shows, and does not change.
+      $('edit-target').disabled = !custom;
+      $('edit-target').value = custom ? (it.target || 'key') : 'pad';
+      fillKeys(custom ? it.target || 'key' : 'pad');
+      $('edit-key').value = custom ? (it.key || '') : padKey(id);
+      $('edit-vk-btn').hidden = !isKey;
+      $('kb-panel').hidden = false; // the keys right in the panel, no window over the gamepad
+      kbFill();
       $('edit-label').value = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
     }
-    $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
-    $('edit-del').hidden = !custom;
+    vkOpen = false;
+    $('edit-vk-wrap').hidden = true;
+    $('edit-del').hidden = false; // any control goes, a template's too
+    $('edit-color-row').hidden = !custom;
+    $('edit-icon').hidden = !custom;
+    $('edit-fit').hidden = !custom;
+    if (custom) {
+      $('edit-color').value = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#1c1c1e';
+      $('edit-down').value = /^#[0-9a-f]{6}$/i.test(it.down || '') ? it.down : '#0a84ff';
+      $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
+    }
+    redraw();
+    if (!barRestored) restoreBar();
+    avoidSelected();
   }
 
-  $('edit-size').oninput = () => {
-    if (!sel) return;
-    const it = itemOf(sel);
-    it.s = Number($('edit-size').value) || 1;
-    place(unitEl(sel), it);
-  };
-  $('edit-size').onchange = save;
   $('edit-key').onchange = () => {
     if (!sel) return;
     const code = $('edit-key').value;
-    if (isCustom(sel)) { itemOf(sel).key = code; unitEl(sel).dataset.key = code; save(); }
+    if (isCustom(sel)) { const it = itemOf(sel); it.key = code; unitEl(sel).dataset.key = code; place(unitEl(sel), it); save(); }
     else { TD.setPad(sel, code); opts.pad = { ...opts.pad, [sel]: code }; }
+  };
+  $('edit-target').onchange = () => {
+    if (!sel || !isCustom(sel)) return;
+    const it = itemOf(sel);
+    it.target = $('edit-target').value;
+    unitEl(sel).dataset.target = it.target;
+    fillKeys(it.target);
+    $('edit-key').value = it.key || '';
+    $('edit-vk-btn').hidden = it.target !== 'key';
+    vkOpen = false;
+    $('edit-vk-wrap').hidden = true;
+    save();
+  };
+  // VK: 1 to 254 only. Anything else is refused and cleared (the old check still showed 55555).
+  $('edit-vk').oninput = () => { $('edit-vk').classList.remove('bad'); };
+  $('edit-vk').onchange = () => {
+    const el = $('edit-vk');
+    const raw = String(el.value).trim();
+    const vk = Number(raw);
+    const bad = () => {
+      el.value = '';
+      el.classList.add('bad');
+      setTimeout(() => el.classList.remove('bad'), 1200);
+    };
+    if (!sel || !isCustom(sel) || (itemOf(sel).target || 'key') !== 'key' || !raw || !Number.isInteger(vk) || vk < 1 || vk > 254) return bad();
+    const code = vkCode(vk);
+    if (!code) return bad();
+    const it = itemOf(sel);
+    it.key = code;
+    unitEl(sel).dataset.key = code;
+    fillKeys('key');
+    $('edit-key').value = code;
+    save();
+  };
+  $('kb-close').onclick = () => { $('kb-panel').hidden = true; };
+
+  // ---- a control's look: its colour, its pressed colour, its icon (fitted or stretched) ----
+  const refresh = () => { const it = itemOf(sel); place(unitEl(sel), it); save(); };
+  $('edit-color').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).color = $('edit-color').value; refresh(); } };
+  $('edit-down').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).down = $('edit-down').value; refresh(); } };
+  $('edit-fit').onclick = () => {
+    if (!sel || !isCustom(sel)) return;
+    const it = itemOf(sel);
+    it.fit = it.fit === 'fill' ? 'fit' : 'fill';
+    $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
+    refresh();
+  };
+  $('edit-icon').onclick = () => { if (sel && isCustom(sel)) $('edit-icon-file').click(); };
+  $('edit-icon-file').onchange = () => {
+    const f = $('edit-icon-file').files && $('edit-icon-file').files[0];
+    $('edit-icon-file').value = '';
+    if (!f || !sel || !isCustom(sel)) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        // At most 64 × 64, so a profile stays small (Remote.kt keeps it).
+        const k = Math.min(1, 64 / Math.max(im.width, im.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(im.width * k));
+        cv.height = Math.max(1, Math.round(im.height * k));
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        const it = itemOf(sel);
+        it.icon = cv.toDataURL('image/png');
+        refresh();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
   };
   $('edit-label').oninput = () => {
     if (!sel) return;
@@ -796,29 +1339,66 @@
     if (isCustom(sel)) $('edit-name').textContent = it.label || t('Button');
   };
   $('edit-label').onchange = save;
-  $('edit-hide').onclick = () => {
-    if (!sel) return;
-    const it = itemOf(sel);
-    it.hide = !it.hide;
-    place(unitEl(sel), it);
-    $('edit-hide').textContent = it.hide ? t('Show') : t('Hide');
-    save();
-  };
+  // Deleting any control, undoable right after (from a template too).
+  let lastDel = null;
+  const undoBtn = () => { $('edit-undo').hidden = !lastDel; };
   $('edit-del').onclick = () => {
-    if (!sel || !isCustom(sel)) return;
-    unitEl(sel).remove();
-    layout.custom = layout.custom.filter((c) => c.id !== sel);
+    if (!sel) return;
+    const id = sel;
+    if (isCustom(id)) {
+      const c = layout.custom.find((x) => x.id === id);
+      if (!c) return;
+      lastDel = { id, custom: true, data: JSON.parse(JSON.stringify(c)) };
+      unitEl(id).remove();
+      layout.custom = layout.custom.filter((x) => x.id !== id);
+    } else {
+      const it = layout.items[id] || {};
+      lastDel = { id, custom: false, data: JSON.parse(JSON.stringify(it)) };
+      it.hide = true;
+      place(unitEl(id), it);
+    }
     select(null);
     save();
+    undoBtn();
   };
-  $('edit-add').onclick = () => {
-    if (layout.custom.length >= 24) return;
-    const c = { id: `c${Date.now().toString(36)}`, label: 'Btn', key: '', x: 0.5, y: 0.55, s: 1 };
-    layout.custom.push(c);
-    makeCustom(c);
-    select(c.id);
+  $('edit-undo').onclick = () => {
+    if (!lastDel) return;
+    if (lastDel.custom) { layout.custom.push(lastDel.data); makeCustom(lastDel.data); }
+    else { layout.items[lastDel.id] = lastDel.data; place(unitEl(lastDel.id), lastDel.data); }
+    lastDel = null;
     save();
+    undoBtn();
   };
+  undoBtn();
+  $('edit-add').onclick = () => { $('type-panel').hidden = false; typeList(); };
+
+  // The eight types of control the + adds: each is a custom control with its own look and input.
+  const TYPES = [
+    ['button', t('Button')], ['joystick', t('Joystick')], ['dpad', t('D-pad')], ['abxy', 'A B X Y'],
+    ['trackpad', t('Trackpad')], ['wheel', t('Scroll')], ['steering', t('Steering wheel')], ['pedals', t('Pedals')],
+  ];
+  function typeList() {
+    const box = $('type-list');
+    box.textContent = '';
+    for (const [type, label] of TYPES) {
+      const b = document.createElement('button');
+      b.dataset.type = type;
+      b.textContent = label;
+      b.onclick = () => {
+        if (layout.custom.length >= 24) return;
+        // Each one a little off the last, never all in the same place.
+        const i = layout.custom.length;
+        const c = { id: `c${Date.now().toString(36)}`, type, label: type === 'button' ? 'Btn' : '', key: '', x: 0.5 + ((i % 3) - 1) * 0.07, y: 0.55 + ((i % 2) - 1) * 0.07, s: 1 };
+        layout.custom.push(c);
+        makeCustom(c);
+        $('type-panel').hidden = true;
+        select(c.id);
+        save();
+      };
+      box.append(b);
+    }
+  }
+  $('type-close').onclick = () => { $('type-panel').hidden = true; };
   $('edit-reset').onclick = () => {
     layoutApply({ items: {}, custom: [] });
     select(null);
@@ -868,13 +1448,18 @@
       use.textContent = t('Use');
       use.onclick = () => { layoutApply(p.layout); select(null); save(); presetShow(false); };
       const del = document.createElement('button');
-      del.textContent = '✕';
+      del.setAttribute('aria-label', t('Delete preset'));
+      del.title = t('Delete preset');
+      del.append(iconEl('close'));
       del.onclick = () => { keepPresets(presets().filter((x) => x.name !== p.name)); presetList(); };
       row.append(name, use, del);
       box.append(row);
     }
   }
   $('edit-presets').onclick = () => presetShow($('preset-panel').hidden);
+  // The whole screen as a key surface (per profile): a touch anywhere off the controls presses A.
+  const surfaceLabel = () => { $('edit-surface').classList.toggle('on', layout.surface === true); };
+  $('edit-surface').onclick = () => { layout.surface = !layout.surface; surfaceLabel(); save(); };
   $('preset-name').placeholder = t('Game name');
   $('preset-close').onclick = () => presetShow(false);
   $('preset-save').onclick = () => {
@@ -1073,8 +1658,9 @@
     meta.textContent = n === 1 ? t('1 command') : t('{count} commands', { count: n });
     const more = document.createElement('button');
     more.className = 'lb-more';
-    more.textContent = '⋯';
+    more.append(iconEl('menu'));
     more.setAttribute('aria-label', t('Actions'));
+    more.title = t('Actions');
     more.addEventListener('click', (e) => { e.stopPropagation(); libMenu(p.id); });
     let hold = 0, held = false;
     el.addEventListener('pointerdown', () => {
@@ -1091,7 +1677,7 @@
     const el = document.createElement('button');
     el.className = 'lb-tile lb-new';
     const plus = document.createElement('span');
-    plus.textContent = '＋';
+    plus.append(iconEl('plus'));
     const label = document.createElement('b');
     label.textContent = t('New profile');
     el.append(plus, label);
@@ -1127,7 +1713,7 @@
       row(t('Rename'), '', () => nameSheet(p)),
       row(t('Duplicate'), '', () => duplicate(p)),
       row(t('Reset'), '', () => reset(p)),
-      row(t('Export to a file (next step)'), '', () => {}, true),
+      row(t('Export'), '', () => exportSheet(p)),
       row(t('Delete'), 'danger', (b) => {
         if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = t('Tap again to delete'); return; }
         sheetClose();
@@ -1154,6 +1740,45 @@
     });
     sheet(t('Name'), t('A name you know the game by.'), [input, save]);
     setTimeout(() => input.focus(), 60);
+  }
+
+  // Export and import a profile as JSON: the exported text pastes back in any version.
+  function jsonBox(text) {
+    const ta = document.createElement('textarea');
+    ta.className = 'lb-json';
+    ta.value = text || '';
+    ta.setAttribute('autocomplete', 'off');
+    ta.setAttribute('spellcheck', 'false');
+    return ta;
+  }
+  function exportSheet(p) {
+    const ta = jsonBox(JSON.stringify(p, null, 2));
+    const copy = row(t('Copy'), 'primary', (b) => {
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      b.textContent = ok ? t('Copied') : t('Copy');
+    });
+    sheet(t('Export'), '', [ta, copy]);
+    setTimeout(() => ta.focus(), 60);
+  }
+  function importSheet() {
+    const ta = jsonBox('');
+    const go = row(t('Import'), 'primary', () => {
+      let p = null;
+      try { p = JSON.parse(ta.value || 'null'); } catch (_) { p = null; }
+      if (!p || typeof p !== 'object' || !p.layout || typeof p.layout !== 'object') { ta.classList.add('bad'); return; }
+      const l = libLoad();
+      p.id = newId();
+      p.name = String(p.name || t('Gamepad')).slice(0, 40);
+      p.updated = Date.now();
+      l.profiles.push(p);
+      libSave();
+      sheetClose();
+      libRender();
+    });
+    sheet(t('Import'), '', [ta, go]);
+    setTimeout(() => ta.focus(), 60);
   }
 
   function newSheet() {
@@ -1282,19 +1907,28 @@
       row(t('As a Bluetooth gamepad'), '', () => { sheetClose(); TD.event('btpad'); }),
     ]);
   };
+  $('lib-import').onclick = () => importSheet();
 
   function editStart() {
     releaseAll();
     $('map').hidden = true;
     $('preset-panel').hidden = true;
+    surfaceLabel();
     editing = true;
+    barRestored = false; // the box reads its saved place again, per profile
     document.body.classList.add('editing');
     $('edit-top').hidden = false;
+    $('edit-add').hidden = false;
+    $('edit-profile').textContent = (currentProfile() || {}).name || '';
   }
   function editEnd() {
     if (!editing) return;
     editing = false;
+    barRestored = false;
     $('preset-panel').hidden = true;
+    setMenu(false);
+    $('kb-panel').hidden = true;
+    $('edit-add').hidden = true;
     select(null);
     document.body.classList.remove('editing');
     $('edit-top').hidden = true;
@@ -1303,13 +1937,36 @@
   }
   $('b-edit').onclick = editStart;
   $('edit-done').onclick = editEnd;
+  // The top bar: back, the profile's name, Done. The rest (Reset, Presets, Whole screen, Vibration,
+  // Export, Import) is in the ⋮ menu.
+  const currentProfile = () => { const l = libLoad(); return l.profiles.find((p) => p.id === l.current) || null; };
+  // The ⋮ menu: opened by its button, and closed by its Close, by any entry, or by a tap elsewhere.
+  const setMenu = (on) => {
+    $('edit-menu').hidden = !on;
+    $('edit-menu-btn').setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
+  $('edit-menu-btn').onclick = (e) => { e.stopPropagation(); setMenu($('edit-menu').hidden); };
+  $('edit-menu-btn').addEventListener('pointerdown', (e) => e.preventDefault()); // one tap, not two
+  $('edit-menu-close').onclick = () => setMenu(false);
+  $('edit-menu-rows').addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });
+  document.addEventListener('pointerdown', (e) => {
+    if ($('edit-menu').hidden || e.target.closest('#edit-menu, #edit-menu-btn')) return;
+    setMenu(false);
+  }, true);
+  $('edit-back').onclick = () => { if (opts.mode === 'library') toLibrary(); else editEnd(); };
+  $('edit-export').onclick = () => { const p = currentProfile(); if (!p) return; setMenu(false); exportSheet(p); };
+  $('edit-import').onclick = () => { setMenu(false); importSheet(); };
+  // Testing from the editor: the profile live (its real feedback); Done is back in the editor, with
+  // the same layout (it is saved as it changes).
+  $('edit-test').onclick = () => { editEnd(); $('test-bar').hidden = false; };
+  $('test-stop').onclick = () => { $('test-bar').hidden = true; editStart(); };
 
   // While editing, a touch on a control moves it (or, without moving, selects it) and presses nothing:
   // caught on its way down to the control, before the control's own handlers.
   const game = $('game');
   let drag = null; // {id, el, pid, sx, sy, cx, cy, moved}
   game.addEventListener('pointerdown', (e) => {
-    if (!editing) return;
+    if (!editing || e.target.closest('#handles')) return;
     e.stopPropagation();
     e.preventDefault();
     if (drag) return;
@@ -1320,9 +1977,9 @@
     try { game.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
   }, true);
   game.addEventListener('pointermove', (e) => {
-    if (!editing) return;
+    // Only a control drag is handled here: a handle drag must reach #handles, below #game.
+    if (!editing || !drag || e.pointerId !== drag.pid) return;
     e.stopPropagation();
-    if (!drag || e.pointerId !== drag.pid) return;
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
     drag.moved = true;
@@ -1330,17 +1987,34 @@
     it.x = clamp((drag.cx + dx) / window.innerWidth);
     it.y = clamp((drag.cy + dy) / window.innerHeight);
     place(drag.el, it);
+    redraw();
   }, true);
   const dragEnd = (e) => {
-    if (!editing) return;
+    if (!editing || !drag || e.pointerId !== drag.pid) return;
     e.stopPropagation();
-    if (!drag || e.pointerId !== drag.pid) return;
     const d = drag;
     drag = null;
     if (d.moved) { save(); if (sel !== d.id) select(d.id); } else select(d.id);
   };
   game.addEventListener('pointerup', dragEnd, true);
   game.addEventListener('pointercancel', dragEnd, true);
+
+  // Whole screen (a profile option): a touch anywhere off the controls presses A, so no part of the
+  // screen is dead. No touchpad is added: the Trackpad control type is there for those who want one.
+  let surfaceHeld = false, surfacePad = false;
+  game.addEventListener('pointerdown', (e) => {
+    if (editing || layout.surface !== true || surfaceHeld || e.target.closest('[data-unit]')) return;
+    surfaceHeld = true;
+    surfacePad = asPad();
+    if (surfacePad) padButton('a', true); else press(padKey('a'), true);
+  });
+  const surfaceUp = () => {
+    if (!surfaceHeld) return;
+    surfaceHeld = false;
+    if (surfacePad) padButton('a', false); else press(padKey('a'), false);
+  };
+  game.addEventListener('pointerup', surfaceUp);
+  game.addEventListener('pointercancel', surfaceUp);
 
   // ---- the phone's motion: how far it turned, as the pointer's move ----
   // tdMotion(ax, ay, az, ux, uy, uz): radians turned about the device's x, y and z since the last call,

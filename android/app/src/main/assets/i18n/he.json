@@ -1463,5 +1463,18 @@
   "Hold Back to leave the gamepad": "החזק את כפתור החזרה כדי לצאת מבקר המשחק",
   "Game name": "שם המשחק",
   "Connect to your computer to see the Deck.": "התחבר למחשב שלך כדי לראות את ה-Deck.",
-  "Help": "עזרה"
+  "Help": "עזרה",
+  "Joystick": "ג׳ויסטיק",
+  "Steering wheel": "הגה",
+  "Pedals": "דוושות",
+  "Fit": "התאם",
+  "Fill": "מלא",
+  "Whole screen": "כל המסך",
+  "Test": "בדיקה",
+  "Export": "ייצוא",
+  "Import": "ייבוא",
+  "Undo": "בטל",
+  "Menu": "תפריט",
+  "Copy style": "העתק סגנון",
+  "Paste style": "הדבק סגנון"
 }

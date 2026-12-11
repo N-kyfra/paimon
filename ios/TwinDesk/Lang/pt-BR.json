@@ -1091,5 +1091,22 @@
   "Use": "Usar",
   "Vibration": "Vibração",
   "Help": "Ajuda",
-  "As a Bluetooth gamepad": "Como controle Bluetooth"
+  "As a Bluetooth gamepad": "Como controle Bluetooth",
+  "Joystick": "Joystick",
+  "Steering wheel": "Volante",
+  "Pedals": "Pedais",
+  "Trackpad": "Trackpad",
+  "Mouse": "Mouse",
+  "Fit": "Ajustar",
+  "Fill": "Preencher",
+  "Colour": "Cor",
+  "Whole screen": "Tela inteira",
+  "Test": "Testar",
+  "Export": "Exportar",
+  "Import": "Importar",
+  "Undo": "Desfazer",
+  "Menu": "Menu",
+  "Back": "Voltar",
+  "Copy style": "Copiar estilo",
+  "Paste style": "Colar estilo"
 }

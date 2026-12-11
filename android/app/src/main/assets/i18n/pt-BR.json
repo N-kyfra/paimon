@@ -1463,5 +1463,18 @@
   "Hold Back to leave the gamepad": "Segure Voltar para sair do controle",
   "Game name": "Nome do jogo",
   "Connect to your computer to see the Deck.": "Conecte-se ao seu computador para ver o Deck.",
-  "Help": "Ajuda"
+  "Help": "Ajuda",
+  "Joystick": "Joystick",
+  "Steering wheel": "Volante",
+  "Pedals": "Pedais",
+  "Fit": "Ajustar",
+  "Fill": "Preencher",
+  "Whole screen": "Tela inteira",
+  "Test": "Testar",
+  "Export": "Exportar",
+  "Import": "Importar",
+  "Undo": "Desfazer",
+  "Menu": "Menu",
+  "Copy style": "Copiar estilo",
+  "Paste style": "Colar estilo"
 }

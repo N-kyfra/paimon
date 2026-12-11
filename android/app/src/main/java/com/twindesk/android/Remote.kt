@@ -100,9 +100,13 @@ class Remote(core: Core) : Feature(core) {
     private fun commands(p: JSONObject): Int {
         val pad = p.optJSONObject("pad") ?: JSONObject()
         val items = p.optJSONObject("layout")?.optJSONObject("items") ?: JSONObject()
+        // A button inside a hidden cluster is hidden too (the sticks, the D-pad, ABXY).
+        val cluster = mapOf("lsUp" to "ls", "lsLeft" to "ls", "lsDown" to "ls", "lsRight" to "ls", "up" to "dpad", "down" to "dpad", "left" to "dpad", "right" to "dpad", "a" to "abxy", "b" to "abxy", "x" to "abxy", "y" to "abxy")
         var n = 0
         for ((id, _) in CONTROLS) {
             if (items.optJSONObject(id)?.optBoolean("hide") == true) continue
+            val owner = cluster[id]
+            if (owner != null && items.optJSONObject(owner)?.optBoolean("hide") == true) continue
             if (pad.optString(id, DEFAULTS[id] ?: "").isNotEmpty()) n++
         }
         val custom = p.optJSONObject("layout")?.optJSONArray("custom") ?: JSONArray()
@@ -185,10 +189,10 @@ class Remote(core: Core) : Feature(core) {
     }
 
     // The playing profile's layout (its Edit, remote.js): {items: {id: {x, y, s, hide, label}}, custom: [{id, label, key, x, y, s}]},
-    // x and y the control's middle as a share of the screen. Kept as the page wrote it (JSON, 32 KB at most).
+    // x and y the control's middle as a share of the screen. Kept as the page wrote it (JSON, 256 KB at most: imported icons).
     fun layout(): JSONObject = active().optJSONObject("layout") ?: JSONObject()
     fun setLayout(json: String) {
-        if (json.length > 32_000) return
+        if (json.length > 256_000) return
         val o = runCatching { JSONObject(json) }.getOrNull() ?: return
         val p = active()
         p.put("layout", o).put("updated", System.currentTimeMillis())

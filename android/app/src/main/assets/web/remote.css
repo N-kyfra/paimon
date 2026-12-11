@@ -7,6 +7,8 @@ html, body {
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
 button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0; touch-action: none; }
+/* One icon set: the same 24 × 24 grid and 2 px stroke everywhere, in the text's colour. */
+.ic { width: 20px; height: 20px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 button.down, button.on { background: var(--accent); border-color: var(--accent); }
 body:not(.pad):not(.air) .kbd-only, body:not(.pad) .pad-only, body:not(.gamepad) .game-only, body:not(.voice) .voice-only, body:not(.air) .air-only, body:not(.present) .present-only { display: none !important; }
 
@@ -88,21 +90,49 @@ body.voice #note { top: auto; bottom: 14px; background: #3a2a10; } /* under the 
 .g.custom { border-radius: 50%; width: 15vmin; height: 15vmin; font-size: 15px; overflow: hidden; }
 body.editing #game [data-unit] { outline: 1.5px dashed rgba(255, 255, 255, 0.35); outline-offset: 3px; }
 body.editing #game [data-unit].sel { outline: 2px solid var(--accent); }
-body.editing #game [data-unit].off { opacity: 0.3; }
-body:not(.editing) #game [data-unit].off { display: none !important; }
+/* Hidden stays hidden, in Edit too: a Blank profile is really empty (no Show/Hide any more). */
+#game [data-unit].off { display: none !important; }
 body.editing #top, body.editing #note, body.editing #pad-note { display: none !important; }
-#edit-top { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--card); border-radius: 0 0 14px 14px; white-space: nowrap; }
+/* The top bar stays above the box, the handles and the menu: nothing can cover its buttons. */
+#edit-top { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--card); border-radius: 0 0 14px 14px; white-space: nowrap; }
 #edit-top span { color: var(--muted); font-size: 12.5px; margin-right: 4px; }
-#edit-top button, #edit-bar button { height: 32px; padding: 0 12px; font-size: 13.5px; touch-action: manipulation; }
+#edit-top button { position: relative; height: 36px; padding: 0 12px; font-size: 13.5px; touch-action: manipulation; }
+/* A 48 dp touch area round the two small square buttons, without making them big. */
+#edit-back::after, #edit-menu-btn::after { content: ''; position: absolute; inset: -7px -4px; }
+#edit-top #edit-menu-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); }
 #edit-done { background: var(--accent); border-color: var(--accent); }
-#edit-top[hidden], #edit-bar[hidden] { display: none; }
-#edit-bar { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; max-width: 96vw; overflow-x: auto; touch-action: pan-x; white-space: nowrap; font-size: 13.5px; }
-#edit-bar b { font-size: 14px; }
-#edit-bar label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-#edit-bar input[type=range] { width: 120px; touch-action: manipulation; }
-#edit-bar select, #edit-bar input:not([type]) { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; max-width: 120px; touch-action: manipulation; user-select: text; -webkit-user-select: text; }
-#edit-bar input:not([type]) { width: 80px; }
-#edit-bar [hidden] { display: none !important; }
+#edit-top[hidden], #edit-bar[hidden], #edit-bar [hidden] { display: none !important; }
+
+/* The settings box: a floating card, taken by its header, kept where it was put (by profile).
+   Three rows that wrap rather than clip; buttons 40 dp high, text 14 px. */
+#edit-bar { position: fixed; left: 50%; top: auto; bottom: 8px; transform: translateX(-50%); z-index: 6;
+  width: min(560px, calc(100vw - 12px)); max-width: calc(100vw - 12px); max-height: calc(100vh - 12px);
+  display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); font-size: 14px; }
+#edit-bar.collapsed { width: auto; min-width: 148px; }
+#edit-bar.collapsed #edit-bar-body { display: none; }
+#edit-bar-head { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 4px 2px 10px; cursor: grab; touch-action: none; }
+#edit-bar-head.dragging { cursor: grabbing; }
+#edit-bar-head .eb-grip { color: var(--muted); }
+#edit-bar-head #edit-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+#edit-bar-body { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; overflow-y: auto; touch-action: pan-y; }
+.eb-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+#eb-row3 { justify-content: flex-end; }
+.eb-field { display: inline-flex; align-items: center; gap: 4px; min-width: 0; color: var(--muted); font-size: 12px; }
+.eb-field > span { flex: none; white-space: nowrap; }
+#edit-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 0 10px; font-size: 14px; border-radius: 10px; box-sizing: border-box; touch-action: manipulation; }
+#edit-bar button.eb-icon { padding: 0; }
+#edit-bar select { height: 40px; min-width: 0; max-width: 100%; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; box-sizing: border-box; touch-action: manipulation; }
+#edit-target { flex: 1 1 92px; max-width: 36vw; }
+#edit-key { flex: 2 1 108px; max-width: 54vw; }
+#edit-bar input:not([type=file]):not([type=color]) { height: 40px; min-width: 0; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; box-sizing: border-box; touch-action: manipulation; user-select: text; -webkit-user-select: text; }
+#edit-label { flex: 1 1 76px; max-width: 46vw; }
+#edit-vk { width: 84px; }
+#edit-bar input[type=color] { flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: none; }
+#edit-vk-wrap { margin-right: auto; }
+#edit-del { color: #ff6961; border-color: #5a2320; }
+#edit-vk.bad { border-color: #ff6961; box-shadow: 0 0 0 2px rgba(255, 105, 97, 0.25); }
 
 /* The locked gamepad (opened from the Deck): its ✕ closes only held down */
 #b-close.hold, body.locked #b-close { border-color: var(--accent); }
@@ -121,6 +151,107 @@ body.editing #top, body.editing #note, body.editing #pad-note { display: none !i
 .preset span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preset button { height: 30px; padding: 0 10px; font-size: 13px; touch-action: manipulation; }
 #edit-del { color: #ff6961; }
+
+/* ---- the canvas in Edit: a grid, handles round the chosen control ---- */
+body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1px); background-size: 5% 5%; }
+#handles { position: fixed; z-index: 7; pointer-events: none; border: 1.5px dashed var(--accent); border-radius: 4px; box-sizing: border-box; }
+#handles[hidden] { display: none; }
+#handles .hd { position: absolute; width: 28px; height: 28px; background: transparent; border-radius: 4px; pointer-events: auto; touch-action: none; box-sizing: border-box; }
+/* A small square for the eye, a 24 dp box for the finger */
+#handles .hd::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 2px; background: var(--accent); }
+#handles .hd[data-h="nw"] { left: -14px; top: -14px; }
+#handles .hd[data-h="ne"] { right: -14px; top: -14px; }
+#handles .hd[data-h="sw"] { left: -14px; bottom: -14px; }
+#handles .hd[data-h="se"] { right: -14px; bottom: -14px; }
+#handles .hd[data-h="n"] { left: 50%; margin-left: -14px; top: -14px; }
+#handles .hd[data-h="s"] { left: 50%; margin-left: -14px; bottom: -14px; }
+#handles .hd[data-h="w"] { top: 50%; margin-top: -14px; left: -14px; }
+#handles .hd[data-h="e"] { top: 50%; margin-top: -14px; right: -14px; }
+#handles .hd.rot { left: 50%; top: -46px; margin-left: -17px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; color: var(--bg); }
+#handles .hd.rot::after { display: none; }
+/* A control near the top bar: its turn and pencil buttons go under it, not behind the bar. */
+#handles.low .hd.rot { top: auto; bottom: -46px; }
+#handles.low #pen { top: auto; bottom: -34px; }
+#h-read { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font-size: 10.5px; color: var(--muted); background: rgba(11, 11, 13, 0.75); padding: 1px 6px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+/* The pencil by the chosen control (Edit only): its three choices, in a sheet */
+#handles #pen { position: absolute; right: -40px; top: -34px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; pointer-events: auto; touch-action: none; }
+
+/* ---- adding a control: the type sheet, and each type's look ---- */
+#type-panel { position: fixed; inset: 0; z-index: 7; background: rgba(11, 11, 13, 0.97); display: flex; flex-direction: column; padding: 12px 16px calc(12px + var(--sb)); box-sizing: border-box; }
+#type-panel[hidden] { display: none; }
+#type-panel header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#type-panel header b { flex: 1; font-size: 16px; }
+#type-panel header button { height: 34px; padding: 0 14px; }
+#type-list { flex: 1; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; align-content: start; }
+#type-list button { height: 48px; font-size: 14px; }
+.ct { background: rgba(28, 28, 30, 0.66); border: 1px solid var(--line); box-sizing: border-box; }
+.ct-dpad, .ct-abxy { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px; padding: 7px; width: 34vmin; height: 34vmin; }
+.ct .sub { border-radius: 10px; font-size: 12px; font-weight: 600; }
+.ct-dpad .sub[data-id="up"] { grid-column: 2; grid-row: 1; }
+.ct-dpad .sub[data-id="left"] { grid-column: 1; grid-row: 2; }
+.ct-dpad .sub[data-id="right"] { grid-column: 3; grid-row: 2; }
+.ct-dpad .sub[data-id="down"] { grid-column: 2; grid-row: 3; }
+.ct-abxy .sub[data-id="y"] { grid-column: 2; grid-row: 1; }
+.ct-abxy .sub[data-id="x"] { grid-column: 1; grid-row: 2; }
+.ct-abxy .sub[data-id="b"] { grid-column: 3; grid-row: 2; }
+.ct-abxy .sub[data-id="a"] { grid-column: 2; grid-row: 3; }
+.ct-pedals { display: flex; gap: 5px; padding: 7px; width: 18vmin; height: 30vmin; }
+.ct-pedals .sub { flex: 1; border-radius: 12px; }
+.ct-joystick { border-radius: 50%; display: grid; place-items: center; width: 30vmin; height: 30vmin; }
+.ct-joystick .knob { width: 42%; height: 42%; border-radius: 50%; background: var(--accent); opacity: 0.85; }
+.ct-trackpad { border-radius: 14px; width: 44vmin; height: 26vmin; }
+.ct-trackpad.active { border-color: var(--accent); }
+.ct-wheel { border-radius: 12px; width: 12vmin; height: 32vmin; background-image: repeating-linear-gradient(0deg, var(--line) 0 2px, transparent 2px 10%); }
+.ct-steering { border-radius: 50% 50% 14px 14px; width: 40vmin; height: 16vmin; }
+
+/* ---- a control's target and its full AZERTY keyboard ---- */
+#kb-panel { position: fixed; inset: 0; z-index: 7; background: rgba(11, 11, 13, 0.98); display: flex; flex-direction: column; padding: 8px 10px calc(8px + var(--sb)); box-sizing: border-box; }
+#kb-panel[hidden] { display: none; }
+#kb-panel header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+#kb-panel header b { flex: 1; font-size: 15px; }
+#kb-panel header button { height: 32px; padding: 0 12px; }
+#kb-keys { flex: 1; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 4px; }
+.kb-row { display: flex; gap: 3px; }
+.kb-row button { flex: 1; height: 34px; min-width: 0; padding: 0 2px; font-size: 12px; border-radius: 8px; touch-action: manipulation; }
+
+/* ---- a custom button's icon and title, and its pressed colour ---- */
+.g.custom { overflow: hidden; }
+.g.custom .ico { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; pointer-events: none; }
+.g.custom .ico[hidden] { display: none; }
+.g.custom .lab { position: relative; z-index: 1; pointer-events: none; font-size: 12px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.g.custom.down { background: var(--press, var(--accent)) !important; border-color: var(--press, var(--accent)) !important; }
+#edit-bar input[type=color] { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: none; }
+
+/* ---- testing from the editor, and a profile's JSON ---- */
+#test-bar { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--card); border-radius: 0 0 14px 14px; font-size: 13px; }
+#test-bar[hidden] { display: none; }
+.lb-json { width: 100%; height: 180px; font: 12px monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-sizing: border-box; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+.lb-json.bad { border-color: #ff6961; }
+
+/* ---- the top bar, tidy: back, the profile's name, Done; the rest in the ⋮ menu ---- */
+#edit-top { justify-content: flex-start; gap: 8px; }
+#edit-top span { margin-right: 0; }
+#edit-top button { height: 34px; padding: 0 8px; font-size: 12.5px; }
+#edit-profile { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text); }
+#edit-back, #edit-menu-btn { width: 40px; padding: 0; }
+#edit-menu { position: fixed; top: 58px; right: 8px; z-index: 9; width: min(320px, 92vw); max-height: 70vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-sizing: border-box; touch-action: pan-y; }
+#edit-menu[hidden] { display: none; }
+#edit-menu header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+#edit-menu header b { flex: 1; font-size: 14px; }
+#edit-menu-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#edit-menu-rows button { height: 34px; font-size: 12.5px; touch-action: manipulation; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
+#edit-add { position: fixed; right: 14px; bottom: calc(60px + var(--sb)); z-index: 6; width: 52px; height: 52px; border-radius: 50%; font-size: 22px; }
+#edit-add[hidden] { display: none; }
+/* The keys in the panel, not a window over the gamepad: a sheet above the control bar,
+   never over the top bar */
+#kb-panel { inset: auto 0 52px 0; height: auto; max-height: 38vh; border-top: 1px solid var(--line); }
+#kb-keys { padding: 2px 0 4px; }
+/* A real keyboard's look: rows offset like a PC keyboard, keys of the same width, even gaps */
+.kb-row { gap: 4px; }
+.kb-row button { height: 30px; font-size: 11px; border-radius: 6px; }
+.kb-row:nth-child(2) { padding-left: 6px; }
+.kb-row:nth-child(3) { padding-left: 3px; }
+.kb-row:nth-child(4) { padding-left: 0; }
 
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }
@@ -213,3 +344,10 @@ body.library #top, body.library #game, body.library #note, body.library #pad-not
 .lb-name { height: 46px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; touch-action: auto; user-select: text; -webkit-user-select: text; }
 #lib-sheet-cancel { flex: none; height: 42px; font-size: 15px; margin-top: 4px; touch-action: manipulation; }
 #motion-ask button { height: 40px; padding: 0 18px; background: var(--accent); border-color: var(--accent); touch-action: manipulation; }
+
+/* Icon sizes for the few places that need more than the default 20 px. */
+#edit-add .ic { width: 24px; height: 24px; }
+#handles .hd.rot .ic, #handles #pen .ic { width: 18px; height: 18px; }
+#dpad .ic { width: 22px; height: 22px; }
+.lb-tile.lb-new .ic { width: 28px; height: 28px; }
+#lib-top .ic { width: 20px; height: 20px; }
