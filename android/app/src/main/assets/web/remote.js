@@ -1091,6 +1091,133 @@
     }
   }
 
+  // ---- the settings box: taken by its header, its place kept for this profile, reduced to its
+  // header in one tap, and never left over the chosen control ----
+  const EB_PREFIX = 'gamepad.editbar.';
+  let barRestored = false; // its place and folded state are read once per editing session
+  let vkOpen = false; // the VK field is behind its own small button
+  let barMovedAt = -1e9; // a drag just ended: the tap after it does not fold or open the box
+  const ebProfileId = () => {
+    try { const p = currentProfile(); return (p && p.id) || opts.profile || 'default'; } catch (_) { return 'default'; }
+  };
+  const ebStore = () => {
+    try { const v = JSON.parse(localStorage.getItem(EB_PREFIX + ebProfileId()) || 'null'); return v && typeof v === 'object' ? v : null; } catch (_) { return null; }
+  };
+  function ebSave() {
+    const b = $('edit-bar');
+    if (!b || b.hidden) return;
+    const s = { x: b.offsetLeft / Math.max(1, innerWidth), y: b.offsetTop / Math.max(1, innerHeight), collapsed: b.classList.contains('collapsed') };
+    try { localStorage.setItem(EB_PREFIX + ebProfileId(), JSON.stringify(s)); } catch (_) { /* full */ }
+  }
+  function setBarPos(left, top) {
+    const b = $('edit-bar');
+    const w = b.offsetWidth || 320, h = b.offsetHeight || 120;
+    b.style.transform = 'none';
+    b.style.bottom = 'auto';
+    b.style.left = Math.round(Math.max(4, Math.min(Math.max(4, innerWidth - w - 4), left))) + 'px';
+    b.style.top = Math.round(Math.max(4, Math.min(Math.max(4, innerHeight - h - 4), top))) + 'px';
+  }
+  function defaultBarPos() {
+    const b = $('edit-bar');
+    setBarPos((innerWidth - (b.offsetWidth || 320)) / 2, innerHeight - (b.offsetHeight || 120) - 8);
+  }
+  function setCollapsed(on, persist = true) {
+    const b = $('edit-bar');
+    b.classList.toggle('collapsed', on);
+    const btn = $('edit-bar-collapse');
+    btn.setAttribute('aria-label', on ? t('Open the settings box') : t('Collapse the settings box'));
+    btn.title = on ? t('Open') : t('Collapse');
+    const use = btn.querySelector('use');
+    if (use) use.setAttribute('href', on ? '#i-chevron-up' : '#i-chevron-down');
+    if (persist) ebSave();
+  }
+  function restoreBar() {
+    const b = $('edit-bar');
+    const s = ebStore();
+    setCollapsed(!!(s && s.collapsed), false);
+    if (s && typeof s.x === 'number' && typeof s.y === 'number') setBarPos(s.x * innerWidth, s.y * innerHeight);
+    else defaultBarPos();
+    barRestored = true;
+  }
+  // A box over the chosen control: it steps aside to the side with room (right, left, above, below).
+  function avoidSelected() {
+    const b = $('edit-bar');
+    if (!sel || b.hidden || b.classList.contains('collapsed')) return;
+    const el = unitEl(sel);
+    if (!el) return;
+    const br = b.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const gap = 8;
+    if (!(br.left < r.right && br.right > r.left && br.top < r.bottom && br.bottom > r.top)) return;
+    const vw = innerWidth, vh = innerHeight, bw = br.width, bh = br.height;
+    const spots = [
+      [r.right + gap, br.top],
+      [r.left - bw - gap, br.top],
+      [br.left, r.top - bh - gap],
+      [br.left, r.bottom + gap],
+    ];
+    const fits = ([x, y]) => x >= gap && y >= gap && x + bw <= vw - gap && y + bh <= vh - gap;
+    const spot = spots.find(fits);
+    if (spot) setBarPos(spot[0], spot[1]);
+    else {
+      // No room anywhere: the side with the most space.
+      const room = [
+        [r.right + gap, br.top, vw - r.right - gap - bw],
+        [r.left - bw - gap, br.top, r.left - gap - bw],
+        [br.left, r.top - bh - gap, r.top - gap - bh],
+        [br.left, r.bottom + gap, vh - r.bottom - gap - bh],
+      ].sort((a, c) => c[2] - a[2])[0];
+      setBarPos(room[0], room[1]);
+    }
+    // Not saved: the spot the person chose stays theirs; this is only a step aside.
+  }
+  const barHead = $('edit-bar-head');
+  let barDrag = null; // {pid, dx, dy, moved}
+  barHead.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    const b = $('edit-bar');
+    barDrag = { pid: e.pointerId, dx: e.clientX - b.offsetLeft, dy: e.clientY - b.offsetTop, moved: false };
+    try { barHead.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+    barHead.classList.add('dragging');
+  });
+  barHead.addEventListener('pointermove', (e) => {
+    if (!barDrag || e.pointerId !== barDrag.pid) return;
+    barDrag.moved = true;
+    setBarPos(e.clientX - barDrag.dx, e.clientY - barDrag.dy);
+  });
+  const barEnd = (e) => {
+    if (!barDrag || e.pointerId !== barDrag.pid) return;
+    const moved = barDrag.moved;
+    barDrag = null;
+    barHead.classList.remove('dragging');
+    if (moved) { barMovedAt = performance.now(); ebSave(); }
+  };
+  barHead.addEventListener('pointerup', barEnd);
+  barHead.addEventListener('pointercancel', barEnd);
+  // Folded, a tap on the header opens the box again (a drag just before it does not).
+  barHead.addEventListener('click', (e) => {
+    if (e.target.closest('button') || performance.now() - barMovedAt < 300) return;
+    if ($('edit-bar').classList.contains('collapsed')) setCollapsed(false);
+  });
+  barHead.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if ($('edit-bar').classList.contains('collapsed')) setCollapsed(false);
+  });
+  $('edit-bar-collapse').onclick = () => {
+    const b = $('edit-bar');
+    setCollapsed(!b.classList.contains('collapsed'));
+    if (!b.classList.contains('collapsed')) avoidSelected();
+  };
+  $('edit-vk-btn').onclick = () => {
+    vkOpen = !vkOpen;
+    $('edit-vk-wrap').hidden = !vkOpen || !sel || !isCustom(sel) || (itemOf(sel).target || 'key') !== 'key';
+    if (vkOpen) { $('edit-vk').value = ''; setTimeout(() => $('edit-vk').focus(), 30); }
+  };
+  $('edit-kb-btn').onclick = () => { if (!sel) return; $('kb-panel').hidden = false; kbFill(); };
+  window.addEventListener('resize', () => { if ($('edit-bar').hidden) return; ebSave(); avoidSelected(); });
+
   // The bar under a selected control: its size, key, label, Hide (or Show), Delete (one of yours).
   function select(id) {
     for (const el of document.querySelectorAll('#game [data-unit].sel')) el.classList.remove('sel');
@@ -1104,19 +1231,23 @@
     const custom = isCustom(id);
     $('edit-name').textContent = custom ? (it.label || t('Button')) : UNITS[id];
     const keyed = custom || KEYED.includes(id);
+    const isKey = custom && (it.target || 'key') === 'key';
     $('edit-key-row').hidden = !keyed;
     $('edit-label-row').hidden = !keyed;
     if (keyed) {
-      $('edit-target').hidden = !custom;
       fillTargets();
-      if (custom) $('edit-target').value = it.target || 'key';
+      // A built-in control is a Gamepad key: the type still shows, and does not change.
+      $('edit-target').disabled = !custom;
+      $('edit-target').value = custom ? (it.target || 'key') : 'pad';
       fillKeys(custom ? it.target || 'key' : 'pad');
       $('edit-key').value = custom ? (it.key || '') : padKey(id);
-      $('edit-vk').hidden = !custom || (it.target || 'key') !== 'key';
+      $('edit-vk-btn').hidden = !isKey;
       $('kb-panel').hidden = false; // the keys right in the panel, no window over the gamepad
       kbFill();
       $('edit-label').value = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
     }
+    vkOpen = false;
+    $('edit-vk-wrap').hidden = true;
     $('edit-del').hidden = false; // any control goes, a template's too
     $('edit-color-row').hidden = !custom;
     $('edit-icon').hidden = !custom;
@@ -1127,6 +1258,8 @@
       $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
     }
     redraw();
+    if (!barRestored) restoreBar();
+    avoidSelected();
   }
 
   $('edit-key').onchange = () => {
@@ -1142,14 +1275,25 @@
     unitEl(sel).dataset.target = it.target;
     fillKeys(it.target);
     $('edit-key').value = it.key || '';
-    $('edit-vk').hidden = it.target !== 'key';
+    $('edit-vk-btn').hidden = it.target !== 'key';
+    vkOpen = false;
+    $('edit-vk-wrap').hidden = true;
     save();
   };
+  // VK: 1 to 254 only. Anything else is refused and cleared (the old check still showed 55555).
+  $('edit-vk').oninput = () => { $('edit-vk').classList.remove('bad'); };
   $('edit-vk').onchange = () => {
-    const vk = Math.round(Number($('edit-vk').value));
-    if (!sel || !isCustom(sel) || !(vk >= 1 && vk <= 254)) return;
+    const el = $('edit-vk');
+    const raw = String(el.value).trim();
+    const vk = Number(raw);
+    const bad = () => {
+      el.value = '';
+      el.classList.add('bad');
+      setTimeout(() => el.classList.remove('bad'), 1200);
+    };
+    if (!sel || !isCustom(sel) || (itemOf(sel).target || 'key') !== 'key' || !raw || !Number.isInteger(vk) || vk < 1 || vk > 254) return bad();
     const code = vkCode(vk);
-    if (!code) { $('edit-vk').value = ''; return; }
+    if (!code) return bad();
     const it = itemOf(sel);
     it.key = code;
     unitEl(sel).dataset.key = code;
@@ -1777,6 +1921,7 @@
     $('preset-panel').hidden = true;
     surfaceLabel();
     editing = true;
+    barRestored = false; // the box reads its saved place again, per profile
     document.body.classList.add('editing');
     $('edit-top').hidden = false;
     $('edit-add').hidden = false;
@@ -1785,6 +1930,7 @@
   function editEnd() {
     if (!editing) return;
     editing = false;
+    barRestored = false;
     $('preset-panel').hidden = true;
     $('edit-menu').hidden = true;
     $('kb-panel').hidden = true;

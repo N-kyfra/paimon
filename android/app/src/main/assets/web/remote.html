@@ -146,16 +146,34 @@
   <!-- The settings box: a floating card, taken by its header, kept where it was put (by profile).
        Three rows, wrapped rather than clipped; the VK code sits behind its own small button. -->
   <div id="edit-bar" class="game-only" hidden>
-    <b id="edit-name"></b>
-    <label id="edit-key-row"><span data-i18n>Key</span> <select id="edit-target"></select> <select id="edit-key"></select>
-      <input id="edit-vk" type="number" min="1" max="254" inputmode="numeric"><span>VK</span><button id="edit-kb-btn">⌨</button></label>
-    <label id="edit-label-row"><span data-i18n>Label</span> <input id="edit-label" maxlength="12" autocomplete="off"></label>
-    <label id="edit-color-row"><span data-i18n>Colour</span> <input id="edit-color" type="color"> <input id="edit-down" type="color"></label>
-    <button id="edit-icon">🖼</button>
-    <button id="edit-fit">Fit</button>
+    <div id="edit-bar-head" role="button" tabindex="0" aria-label="Move the settings box" title="Move the settings box">
+      <svg class="ic eb-grip" aria-hidden="true"><use href="#i-grip"/></svg>
+      <span id="edit-name"></span>
+      <button id="edit-bar-collapse" aria-label="Collapse the settings box" title="Collapse"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+    </div>
+    <div id="edit-bar-body">
+      <div class="eb-row" id="edit-key-row">
+        <select id="edit-target" aria-label="Target type" title="Target type"></select>
+        <select id="edit-key" aria-label="Key" title="Key"></select>
+        <button id="edit-vk-btn" class="eb-icon" aria-label="Virtual key code" title="Virtual key code (VK)">VK</button>
+        <button id="edit-kb-btn" class="eb-icon" aria-label="Open the keyboard" title="Keyboard"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg></button>
+      </div>
+      <div class="eb-row" id="eb-row2">
+        <label class="eb-field" id="edit-label-row"><span>Label</span><input id="edit-label" maxlength="12" autocomplete="off" aria-label="Label" title="Label"></label>
+        <span id="edit-color-row" class="eb-field">
+          <label class="eb-field eb-color"><input id="edit-color" type="color" aria-label="Button colour" title="Button colour"></label>
+          <label class="eb-field eb-color"><input id="edit-down" type="color" aria-label="Pressed colour" title="Pressed colour"></label>
+        </span>
+        <button id="edit-icon" class="eb-icon" aria-label="Picture icon" title="Picture icon"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></button>
+        <button id="edit-fit" aria-label="Fit or fill the icon" title="Fit or fill the icon">Fit</button>
+      </div>
+      <div class="eb-row" id="eb-row3">
+        <label class="eb-field" id="edit-vk-wrap" hidden><span>VK</span><input id="edit-vk" type="number" min="1" max="254" step="1" inputmode="numeric" aria-label="Virtual key code, 1 to 254" title="1 to 254"></label>
+        <button id="edit-del" aria-label="Delete this control" title="Delete this control"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n>Delete</span></button>
+        <button id="edit-undo" aria-label="Undo the delete" title="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n>Undo</span></button>
+      </div>
+    </div>
     <input id="edit-icon-file" type="file" accept="image/*" hidden>
-    <button id="edit-del" data-i18n>Delete</button>
-    <button id="edit-undo" data-i18n>Undo</button>
   </div>
 
   <!-- The keys of a control (Keyboard): a full AZERTY keyboard, function keys and numpad -->
