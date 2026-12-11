@@ -644,5 +644,7 @@ window.TwinDeskWeb = { lang: 'ru', messages: {
   "Import": "Импорт",
   "Undo": "Отменить",
   "Menu": "Меню",
-  "Back": "Назад"
+  "Back": "Назад",
+  "Copy style": "Копировать стиль",
+  "Paste style": "Вставить стиль"
 } };

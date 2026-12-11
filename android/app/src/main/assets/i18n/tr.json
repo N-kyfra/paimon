@@ -1474,5 +1474,7 @@
   "Export": "Dışa aktar",
   "Import": "İçe aktar",
   "Undo": "Geri al",
-  "Menu": "Menü"
+  "Menu": "Menü",
+  "Copy style": "Stili kopyala",
+  "Paste style": "Stili yapıştır"
 }

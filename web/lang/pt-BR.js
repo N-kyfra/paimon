@@ -644,5 +644,7 @@ window.TwinDeskWeb = { lang: 'pt-BR', messages: {
   "Import": "Importar",
   "Undo": "Desfazer",
   "Menu": "Menu",
-  "Back": "Voltar"
+  "Back": "Voltar",
+  "Copy style": "Copiar estilo",
+  "Paste style": "Colar estilo"
 } };

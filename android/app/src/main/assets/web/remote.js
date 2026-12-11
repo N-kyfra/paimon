@@ -918,6 +918,45 @@
   $('handles').addEventListener('pointercancel', hEnd);
   window.addEventListener('resize', redraw);
 
+  // ---- the pencil: what one control is (its key, name, look), and its style to copy onto another ----
+  const styleOf = (it) => Object.fromEntries(Object.entries({ s: it.s, w: it.w, h: it.h, r: it.r, color: it.color, down: it.down, icon: it.icon, fit: it.fit }).filter(([, v]) => v !== undefined));
+  function penSheet() {
+    if (!sel) return;
+    const it = itemOf(sel);
+    sheet(t('Button'), '', [
+      row(t('Key'), 'primary', () => { sheetClose(); $('kb-panel').hidden = false; kbFill(); }),
+      row(t('Name'), '', () => penName(it)),
+      row(t('Appearance'), '', () => { sheetClose(); }),
+      row(t('Copy style'), '', () => { layout.style = styleOf(it); save(); }),
+      row(t('Paste style'), '', (b) => {
+        if (!layout.style) { b.classList.add('off'); return; }
+        Object.assign(it, layout.style);
+        place(unitEl(sel), it);
+        save();
+        sheetClose();
+      }),
+      row(t('More'), '', () => { sheetClose(); }),
+    ]);
+  }
+  function penName(it) {
+    const input = document.createElement('input');
+    input.className = 'lb-name';
+    input.maxLength = 12;
+    input.value = it.label || '';
+    sheet(t('Name'), '', [input, row(t('Save'), 'primary', () => {
+      it.label = input.value.slice(0, 12);
+      place(unitEl(sel), it);
+      save();
+      sheetClose();
+    })]);
+    setTimeout(() => input.focus(), 60);
+  }
+  $('pen').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    penSheet();
+  });
+
   function makeCustom(c) {
     const type = c.type || 'button';
     const el = document.createElement(type === 'button' ? 'button' : 'div');
@@ -945,7 +984,7 @@
     for (const el of document.querySelectorAll('#game .custom')) el.remove();
     const items = l && typeof l.items === 'object' && l.items ? l.items : {};
     const custom = Array.isArray(l && l.custom) ? l.custom.filter((c) => c && typeof c.id === 'string').slice(0, 24) : [];
-    layout = { items: {}, custom, surface: l && l.surface === true };
+    layout = { items: {}, custom, surface: l && l.surface === true, style: l && l.style && typeof l.style === 'object' ? l.style : null };
     for (const id of Object.keys(UNITS)) {
       const it = typeof items[id] === 'object' && items[id] ? items[id] : {};
       // A blank profile (or a control never placed): hidden until the person places it explicitly.

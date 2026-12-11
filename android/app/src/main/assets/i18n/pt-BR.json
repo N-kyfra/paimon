@@ -1474,5 +1474,7 @@
   "Export": "Exportar",
   "Import": "Importar",
   "Undo": "Desfazer",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Copy style": "Copiar estilo",
+  "Paste style": "Colar estilo"
 }

@@ -644,5 +644,7 @@ window.TwinDeskWeb = { lang: 'he', messages: {
   "Import": "ייבוא",
   "Undo": "בטל",
   "Menu": "תפריט",
-  "Back": "חזור"
+  "Back": "חזור",
+  "Copy style": "העתק סגנון",
+  "Paste style": "הדבק סגנון"
 } };

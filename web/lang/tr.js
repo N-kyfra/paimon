@@ -644,5 +644,7 @@ window.TwinDeskWeb = { lang: 'tr', messages: {
   "Import": "İçe aktar",
   "Undo": "Geri al",
   "Menu": "Menü",
-  "Back": "Geri"
+  "Back": "Geri",
+  "Copy style": "Stili kopyala",
+  "Paste style": "Stili yapıştır"
 } };

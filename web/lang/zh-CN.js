@@ -644,5 +644,7 @@ window.TwinDeskWeb = { lang: 'zh-CN', messages: {
   "Import": "导入",
   "Undo": "撤销",
   "Menu": "菜单",
-  "Back": "返回"
+  "Back": "返回",
+  "Copy style": "复制样式",
+  "Paste style": "粘贴样式"
 } };
