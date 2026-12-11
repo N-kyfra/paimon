@@ -815,8 +815,6 @@
   let layoutIn = false; // the saved one is applied once (opts come again on every change)
   let editing = false;
   let sel = null; // the selected control's id
-  let step = 1; // px: what a nudge moves, and the readout's unit
-  let movepadClosed = false; // the nudge pad closed by hand: the control stays selected
   const unitEl = (id) => $(`g-${id}`) || $(id) || document.querySelector(`#game [data-unit="${id}"]`);
   for (const id of Object.keys(UNITS)) {
     const el = unitEl(id);
@@ -861,9 +859,7 @@
   }
 
   // ---- the canvas: a grid, handles round the chosen control (corners resize, the round one turns
-  // it), a fine step and a small pad to nudge it, and its place and size while editing ----
-  const stepBtns = [...document.querySelectorAll('#edit-step button')];
-  for (const b of stepBtns) b.onclick = () => { step = Number(b.dataset.step) || 1; for (const x of stepBtns) x.classList.toggle('on', x === b); $('movepad-step').textContent = step + ' px'; };
+  // it), and its place and size while editing ----
 
   function drawHandles() {
     const box = $('handles');
@@ -873,31 +869,11 @@
     const r = el.getBoundingClientRect();
     const it = itemOf(sel);
     Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    // Too near the top bar: the turn and pencil buttons go under the control instead.
+    box.classList.toggle('low', r.top < BAR_TOP_MIN + 40);
     $('h-read').textContent = `X ${Math.round(((r.left + r.width / 2) / window.innerWidth) * 100)}% · Y ${Math.round(((r.top + r.height / 2) / window.innerHeight) * 100)}% · ${Math.round(r.width)}×${Math.round(r.height)} px`;
   }
-  function drawMovepad() {
-    const pad = $('movepad');
-    const el = sel && editing && !movepadClosed ? unitEl(sel) : null;
-    pad.hidden = !el;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    pad.style.left = (r.right + 130 < window.innerWidth ? r.right + 10 : Math.max(4, r.left - 120)) + 'px';
-    pad.style.top = Math.max(4, Math.min(window.innerHeight - 96, r.top)) + 'px';
-  }
-  function redraw() { drawHandles(); drawMovepad(); }
-
-  for (const b of document.querySelectorAll('#movepad [data-m]')) b.onclick = () => {
-    if (!sel) return;
-    const it = itemOf(sel);
-    const dx = b.dataset.m === 'left' ? -step : b.dataset.m === 'right' ? step : 0;
-    const dy = b.dataset.m === 'up' ? -step : b.dataset.m === 'down' ? step : 0;
-    it.x = clamp((typeof it.x === 'number' ? it.x : 0.5) + dx / window.innerWidth);
-    it.y = clamp((typeof it.y === 'number' ? it.y : 0.5) + dy / window.innerHeight);
-    place(unitEl(sel), it);
-    save();
-    redraw();
-  };
-  $('movepad-x').onclick = () => { movepadClosed = true; drawMovepad(); };
+  function redraw() { drawHandles(); }
 
   let hDrag = null; // {h, pid, sx, sy, w0, h0, r0, el}
   $('handles').addEventListener('pointerdown', (e) => {
@@ -1049,6 +1025,23 @@
 
   // The full AZERTY keyboard (the ⌨ by a Keyboard target): each key is the code of the key at that
   // place on the keyboard, so a French layout types the letter written on it.
+  // The key that types a character, as Windows names its keys: it names them after a QWERTY board,
+  // so the character decides the key (A is KeyA, not KeyQ), whatever the phone's layout.
+  const CHAR_KEY = (() => {
+    const m = {
+      '&': 'Digit1', 'é': 'Digit2', '"': 'Digit3', "'": 'Digit4', '(': 'Digit5', '-': 'Digit6', 'è': 'Digit7', '_': 'Digit8', 'ç': 'Digit9', 'à': 'Digit0',
+      ')': 'Minus', '=': 'Equal', '^': 'BracketLeft', '$': 'BracketRight', 'ù': 'Quote', '*': 'Backslash',
+      ',': 'Comma', ';': 'Period', ':': 'Slash', '!': 'Slash', '.': 'Period', '/': 'Slash', ' ': 'Space',
+    };
+    for (const c of 'abcdefghijklmnopqrstuvwxyz') m[c] = 'Key' + c.toUpperCase();
+    for (const c of '0123456789') m[c] = 'Digit' + c;
+    return m;
+  })();
+  // A key written on the panel picks the key that types it; a named key (Enter, Numpad7, F1) keeps its code.
+  const kbCode = (label, fallback) => {
+    if (!fallback || /^(Numpad|F\d)/.test(fallback)) return fallback;
+    return CHAR_KEY[label] || CHAR_KEY[String(label).toLowerCase()] || fallback;
+  };
   const KB_ROWS = [
     [['Échap', 'Escape'], ['F1', 'F1'], ['F2', 'F2'], ['F3', 'F3'], ['F4', 'F4'], ['F5', 'F5'], ['F6', 'F6'], ['F7', 'F7'], ['F8', 'F8'], ['F9', 'F9'], ['F10', 'F10'], ['F11', 'F11'], ['F12', 'F12']],
     [['&', 'Digit1'], ['é', 'Digit2'], ['"', 'Digit3'], ["'", 'Digit4'], ['(', 'Digit5'], ['-', 'Digit6'], ['è', 'Digit7'], ['_', 'Digit8'], ['ç', 'Digit9'], ['à', 'Digit0'], [')', 'Minus'], ['=', 'Equal'], ['⌫', 'Backspace']],
@@ -1065,7 +1058,8 @@
     for (const row of KB_ROWS) {
       const r = document.createElement('div');
       r.className = 'kb-row';
-      for (const [label, code] of row) {
+      for (const [label, code0] of row) {
+        const code = kbCode(label, code0);
         const b = document.createElement('button');
         b.textContent = label;
         b.onclick = () => {
@@ -1109,13 +1103,14 @@
     const s = { x: b.offsetLeft / Math.max(1, innerWidth), y: b.offsetTop / Math.max(1, innerHeight), collapsed: b.classList.contains('collapsed') };
     try { localStorage.setItem(EB_PREFIX + ebProfileId(), JSON.stringify(s)); } catch (_) { /* full */ }
   }
+  const BAR_TOP_MIN = 52; // under the top bar: the box never covers it, wherever it is put
   function setBarPos(left, top) {
     const b = $('edit-bar');
     const w = b.offsetWidth || 320, h = b.offsetHeight || 120;
     b.style.transform = 'none';
     b.style.bottom = 'auto';
     b.style.left = Math.round(Math.max(4, Math.min(Math.max(4, innerWidth - w - 4), left))) + 'px';
-    b.style.top = Math.round(Math.max(4, Math.min(Math.max(4, innerHeight - h - 4), top))) + 'px';
+    b.style.top = Math.round(Math.min(Math.max(BAR_TOP_MIN, innerHeight - h - 4), Math.max(BAR_TOP_MIN, top))) + 'px';
   }
   function defaultBarPos() {
     const b = $('edit-bar');
@@ -1156,7 +1151,7 @@
       [br.left, r.top - bh - gap],
       [br.left, r.bottom + gap],
     ];
-    const fits = ([x, y]) => x >= gap && y >= gap && x + bw <= vw - gap && y + bh <= vh - gap;
+    const fits = ([x, y]) => x >= gap && y >= BAR_TOP_MIN && x + bw <= vw - gap && y + bh <= vh - gap;
     const spot = spots.find(fits);
     if (spot) setBarPos(spot[0], spot[1]);
     else {
@@ -1222,7 +1217,6 @@
   function select(id) {
     for (const el of document.querySelectorAll('#game [data-unit].sel')) el.classList.remove('sel');
     sel = id;
-    movepadClosed = false;
     $('edit-bar').hidden = !id;
     if (!id) { $('kb-panel').hidden = true; redraw(); return; }
     const el = unitEl(id);
@@ -1932,7 +1926,7 @@
     editing = false;
     barRestored = false;
     $('preset-panel').hidden = true;
-    $('edit-menu').hidden = true;
+    setMenu(false);
     $('kb-panel').hidden = true;
     $('edit-add').hidden = true;
     select(null);
@@ -1944,13 +1938,24 @@
   $('b-edit').onclick = editStart;
   $('edit-done').onclick = editEnd;
   // The top bar: back, the profile's name, Done. The rest (Reset, Presets, Whole screen, Vibration,
-  // Export, Import, the step) is in the ⋮ menu.
+  // Export, Import) is in the ⋮ menu.
   const currentProfile = () => { const l = libLoad(); return l.profiles.find((p) => p.id === l.current) || null; };
-  $('edit-menu-btn').onclick = () => { $('edit-menu').hidden = false; };
-  $('edit-menu-close').onclick = () => { $('edit-menu').hidden = true; };
+  // The ⋮ menu: opened by its button, and closed by its Close, by any entry, or by a tap elsewhere.
+  const setMenu = (on) => {
+    $('edit-menu').hidden = !on;
+    $('edit-menu-btn').setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
+  $('edit-menu-btn').onclick = (e) => { e.stopPropagation(); setMenu($('edit-menu').hidden); };
+  $('edit-menu-btn').addEventListener('pointerdown', (e) => e.preventDefault()); // one tap, not two
+  $('edit-menu-close').onclick = () => setMenu(false);
+  $('edit-menu-rows').addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });
+  document.addEventListener('pointerdown', (e) => {
+    if ($('edit-menu').hidden || e.target.closest('#edit-menu, #edit-menu-btn')) return;
+    setMenu(false);
+  }, true);
   $('edit-back').onclick = () => { if (opts.mode === 'library') toLibrary(); else editEnd(); };
-  $('edit-export').onclick = () => { const p = currentProfile(); if (!p) return; $('edit-menu').hidden = true; exportSheet(p); };
-  $('edit-import').onclick = () => { $('edit-menu').hidden = true; importSheet(); };
+  $('edit-export').onclick = () => { const p = currentProfile(); if (!p) return; setMenu(false); exportSheet(p); };
+  $('edit-import').onclick = () => { setMenu(false); importSheet(); };
   // Testing from the editor: the profile live (its real feedback); Done is back in the editor, with
   // the same layout (it is saved as it changes).
   $('edit-test').onclick = () => { editEnd(); $('test-bar').hidden = false; };
@@ -1961,7 +1966,7 @@
   const game = $('game');
   let drag = null; // {id, el, pid, sx, sy, cx, cy, moved}
   game.addEventListener('pointerdown', (e) => {
-    if (!editing || e.target.closest('#handles, #movepad')) return;
+    if (!editing || e.target.closest('#handles')) return;
     e.stopPropagation();
     e.preventDefault();
     if (drag) return;
