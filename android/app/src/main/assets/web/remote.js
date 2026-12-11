@@ -888,27 +888,37 @@
   };
   $('movepad-x').onclick = () => { movepadClosed = true; drawMovepad(); };
 
-  let hDrag = null; // {h, pid, sx, sy, w0, h0, el}
+  let hDrag = null; // {h, pid, sx, sy, w0, h0, r0, el}
   $('handles').addEventListener('pointerdown', (e) => {
     const h = e.target.dataset && e.target.dataset.h;
     if (!h || !sel) return;
     e.preventDefault();
     e.stopPropagation();
     const it = itemOf(sel);
-    hDrag = { h, pid: e.pointerId, sx: e.clientX, sy: e.clientY, w0: Number(it.w) || 1, h0: Number(it.h) || 1, el: unitEl(sel) };
+    const el = unitEl(sel);
+    hDrag = { h, pid: e.pointerId, sx: e.clientX, sy: e.clientY, w0: Number(it.w) || 1, h0: Number(it.h) || 1, r0: el.getBoundingClientRect(), el };
     try { $('handles').setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
   });
   $('handles').addEventListener('pointermove', (e) => {
     if (!hDrag || e.pointerId !== hDrag.pid || !sel) return;
     const it = itemOf(sel);
-    if (hDrag.h === 'rot') {
-      const r = hDrag.el.getBoundingClientRect();
-      const deg = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+    const { h, r0 } = hDrag;
+    if (h === 'rot') {
+      const deg = Math.atan2(e.clientY - (r0.top + r0.height / 2), e.clientX - (r0.left + r0.width / 2)) * 180 / Math.PI + 90;
       it.r = Math.round((deg + 360) % 360);
     } else {
-      const round = (v) => Math.round(v * 100) / 100;
-      it.w = round(Math.max(0.3, Math.min(4, hDrag.w0 + ((e.clientX - hDrag.sx) * (hDrag.h.includes('e') ? 1 : -1)) / 120)));
-      it.h = round(Math.max(0.3, Math.min(4, hDrag.h0 + ((e.clientY - hDrag.sy) * (hDrag.h.includes('s') ? 1 : -1)) / 120)));
+      const dx = e.clientX - hDrag.sx, dy = e.clientY - hDrag.sy;
+      const MIN = 32; // px: the smallest touchable control
+      // One axis per edge, both on a corner; the size follows the finger.
+      if (h.includes('e') || h.includes('w')) it.w = Math.round(Math.max(0.3, hDrag.w0 * Math.max(MIN, r0.width + (h.includes('e') ? dx : -dx)) / r0.width) * 100) / 100;
+      if (h.includes('s') || h.includes('n')) it.h = Math.round(Math.max(0.3, hDrag.h0 * Math.max(MIN, r0.height + (h.includes('s') ? dy : -dy)) / r0.height) * 100) / 100;
+      place(hDrag.el, it);
+      // The opposite side stays put: the centre moves by half the size change.
+      const r1 = hDrag.el.getBoundingClientRect();
+      if (h.includes('w')) it.x = clamp((r0.right - r1.width / 2) / window.innerWidth);
+      else if (h.includes('e')) it.x = clamp((r0.left + r1.width / 2) / window.innerWidth);
+      if (h.includes('n')) it.y = clamp((r0.bottom - r1.height / 2) / window.innerHeight);
+      else if (h.includes('s')) it.y = clamp((r0.top + r1.height / 2) / window.innerHeight);
     }
     place(hDrag.el, it);
     redraw();
