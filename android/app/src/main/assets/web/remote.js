@@ -897,7 +897,8 @@
     const it = itemOf(sel);
     const el = unitEl(sel);
     hDrag = { h, pid: e.pointerId, sx: e.clientX, sy: e.clientY, w0: Number(it.w) || 1, h0: Number(it.h) || 1, r0: el.getBoundingClientRect(), el };
-    try { $('handles').setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+    // Capture on the handle itself: its moves still bubble up to #handles, and no control drag runs.
+    try { e.target.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
   });
   $('handles').addEventListener('pointermove', (e) => {
     if (!hDrag || e.pointerId !== hDrag.pid || !sel) return;
@@ -1811,9 +1812,9 @@
     try { game.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
   }, true);
   game.addEventListener('pointermove', (e) => {
-    if (!editing) return;
+    // Only a control drag is handled here: a handle drag must reach #handles, below #game.
+    if (!editing || !drag || e.pointerId !== drag.pid) return;
     e.stopPropagation();
-    if (!drag || e.pointerId !== drag.pid) return;
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
     drag.moved = true;
@@ -1824,9 +1825,8 @@
     redraw();
   }, true);
   const dragEnd = (e) => {
-    if (!editing) return;
+    if (!editing || !drag || e.pointerId !== drag.pid) return;
     e.stopPropagation();
-    if (!drag || e.pointerId !== drag.pid) return;
     const d = drag;
     drag = null;
     if (d.moved) { save(); if (sel !== d.id) select(d.id); } else select(d.id);
