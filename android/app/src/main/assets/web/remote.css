@@ -205,21 +205,30 @@ body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 25
 /* ---- the top bar, tidy: back, the profile's name, Done; the rest in the ⋮ menu ---- */
 #edit-top { justify-content: flex-start; gap: 8px; }
 #edit-top span { margin-right: 0; }
+#edit-top button { height: 30px; padding: 0 8px; font-size: 12.5px; }
 #edit-profile { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text); }
-#edit-back, #edit-menu-btn { width: 34px; padding: 0; font-size: 16px; }
+#edit-back, #edit-menu-btn { width: 30px; padding: 0; font-size: 15px; }
 #edit-menu { position: fixed; top: 52px; right: 8px; z-index: 8; width: min(320px, 92vw); max-height: 70vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-sizing: border-box; touch-action: pan-y; }
 #edit-menu[hidden] { display: none; }
 #edit-menu header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 #edit-menu header b { flex: 1; font-size: 14px; }
 #edit-menu-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-#edit-menu-rows button { height: 38px; font-size: 13px; touch-action: manipulation; }
+#edit-menu-rows button { height: 34px; font-size: 12.5px; touch-action: manipulation; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
 #edit-step { grid-column: 1 / -1; display: flex; gap: 2px; }
 #edit-step button { flex: 1; height: 34px; font-size: 12px; }
 #edit-step button.on { background: var(--accent); border-color: var(--accent); }
 #edit-add { position: fixed; right: 14px; bottom: calc(60px + var(--sb)); z-index: 6; width: 52px; height: 52px; border-radius: 50%; font-size: 22px; }
 #edit-add[hidden] { display: none; }
-/* The keys in the panel, not a window over the gamepad: a sheet above the control bar */
-#kb-panel { inset: auto 0 52px 0; height: 42vh; border-top: 1px solid var(--line); }
+/* The keys in the panel, not a window over the gamepad: a sheet above the control bar,
+   never over the top bar */
+#kb-panel { inset: auto 0 52px 0; height: auto; max-height: 38vh; border-top: 1px solid var(--line); }
+#kb-keys { padding: 2px 0 4px; }
+/* A real keyboard's look: rows offset like a PC keyboard, keys of the same width, even gaps */
+.kb-row { gap: 4px; }
+.kb-row button { height: 30px; font-size: 11px; border-radius: 6px; }
+.kb-row:nth-child(2) { padding-left: 6px; }
+.kb-row:nth-child(3) { padding-left: 3px; }
+.kb-row:nth-child(4) { padding-left: 0; }
 
 /* ---- voice typing: a real box at the top (the keyboard comes up under it), the keys a box can't send ---- */
 body.voice { touch-action: auto; }

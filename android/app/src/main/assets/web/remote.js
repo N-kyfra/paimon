@@ -798,6 +798,8 @@
   // x and y the control's middle as a share of the screen (kept by Remote.kt, TD.setLayout). ----
   const UNITS = { lt: 'LT', lb: 'LB', rb: 'RB', rt: 'RT', back: t('gamepad|Back'), start: t('gamepad|Start'), ls: t('Left stick'), rs: t('Right stick'), dpad: t('D-pad'), abxy: 'A B X Y', l3: 'L3', r3: 'R3' };
   const KEYED = ['lt', 'lb', 'rb', 'rt', 'back', 'start', 'l3', 'r3']; // one button, one key
+  // A key's name as the app lists it (KeyA -> A), for what a button shows.
+  const keyLabel = (code) => { const k = (opts.keys || []).find((x) => x[0] === code); return k ? k[1] : code; };
   let layout = { items: {}, custom: [] };
   let layoutIn = false; // the saved one is applied once (opts come again on every change)
   let editing = false;
@@ -830,7 +832,9 @@
     ].filter(Boolean).join(' ');
     el.classList.toggle('off', it.hide === true);
     if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) {
-      const txt = (typeof it.label === 'string' && it.label) || el.dataset.def || '';
+      // What it presses, unless a title is set (the person's own, or the control's name).
+      const shown = el.classList.contains('custom') && el.dataset.key ? keyLabel(el.dataset.key) : '';
+      const txt = (typeof it.label === 'string' && it.label) || shown || el.dataset.def || '';
       const lab = el.querySelector('.lab');
       if (lab) lab.textContent = txt; else el.textContent = txt;
     }
@@ -1011,6 +1015,7 @@
             unitEl(sel).dataset.key = code;
             fillKeys('key');
             $('edit-key').value = code;
+            place(unitEl(sel), it);
           } else {
             TD.setPad(sel, code);
             opts.pad = { ...opts.pad, [sel]: code };
@@ -1037,7 +1042,6 @@
     const it = itemOf(id);
     const custom = isCustom(id);
     $('edit-name').textContent = custom ? (it.label || t('Button')) : UNITS[id];
-    $('edit-size').value = String(Number(it.s) || 1);
     const keyed = custom || KEYED.includes(id);
     $('edit-key-row').hidden = !keyed;
     $('edit-label-row').hidden = !keyed;
@@ -1064,17 +1068,10 @@
     redraw();
   }
 
-  $('edit-size').oninput = () => {
-    if (!sel) return;
-    const it = itemOf(sel);
-    it.s = Number($('edit-size').value) || 1;
-    place(unitEl(sel), it);
-  };
-  $('edit-size').onchange = save;
   $('edit-key').onchange = () => {
     if (!sel) return;
     const code = $('edit-key').value;
-    if (isCustom(sel)) { const it = itemOf(sel); it.key = code; unitEl(sel).dataset.key = code; save(); }
+    if (isCustom(sel)) { const it = itemOf(sel); it.key = code; unitEl(sel).dataset.key = code; place(unitEl(sel), it); save(); }
     else { TD.setPad(sel, code); opts.pad = { ...opts.pad, [sel]: code }; }
   };
   $('edit-target').onchange = () => {
@@ -1190,7 +1187,9 @@
       b.textContent = label;
       b.onclick = () => {
         if (layout.custom.length >= 24) return;
-        const c = { id: `c${Date.now().toString(36)}`, type, label: type === 'button' ? 'Btn' : '', key: '', x: 0.5, y: 0.55, s: 1 };
+        // Each one a little off the last, never all in the same place.
+        const i = layout.custom.length;
+        const c = { id: `c${Date.now().toString(36)}`, type, label: type === 'button' ? 'Btn' : '', key: '', x: 0.5 + ((i % 3) - 1) * 0.07, y: 0.55 + ((i % 2) - 1) * 0.07, s: 1 };
         layout.custom.push(c);
         makeCustom(c);
         $('type-panel').hidden = true;
