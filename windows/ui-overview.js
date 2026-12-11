@@ -360,7 +360,7 @@ UI.tab({
       const wk = s.wake || { peers: {} };
       const near = new Set(s.found.map((dev) => dev.id));
       const pairedSeen = s.paired && s.found.find((dev) => dev.id === s.paired.macId);
-      const pk = JSON.stringify([s.paired, s.guests, live, [...near], l.state, Object.keys(wk.peers), wk.waking, pairedSeen ? pairedSeen.routes : null]);
+      const pk = JSON.stringify([s.paired, s.pairedPath, s.guests, live, [...near], l.state, Object.keys(wk.peers), wk.waking, pairedSeen ? pairedSeen.routes : null]);
       if (pk === pairedKey) return;
       pairedKey = pk;
       const all = [
@@ -375,7 +375,9 @@ UI.tab({
         const wakeBtn = !online && wk.peers[x.id] ? UI.button(waking ? t('Waking…') : t('Wake'), () => api.wakePeer(x.id), 'small') : null;
         if (wakeBtn) wakeBtn.disabled = waking;
         const route = x.mine ? routeOf(s) : null;
-        const status = online ? (route && route.now ? t('Connected · {address}', { address: route.now }) : t('Connected')) : waking ? t('Waking {name}…', { name: x.name }) : x.hint;
+        const path = x.mine && s.pairedPath ? t(s.pairedPath) : '';
+        const base = online ? (route && route.now ? t('Connected · {address}', { address: route.now }) : t('Connected')) : waking ? t('Waking {name}…', { name: x.name }) : x.hint;
+        const status = path ? [base, path].filter(Boolean).join(' · ') : base;
         const r = UI.row(x.name, route && route.missed ? t('{route} can’t be reached; trying its other networks.', { route: route.missed }) : status, [
           online ? el('span', { class: 'pill good', text: t('Online') }) : null,
           route ? route.select : null,

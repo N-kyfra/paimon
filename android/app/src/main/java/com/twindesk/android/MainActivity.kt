@@ -733,7 +733,17 @@ private fun OverviewPage(core: Core, v: Int, connection: Boolean) {
         var first = false
         for (h in hosts) {
             val near = core.isNear(h.id)
-            MacRow(h.name, if (link.state == "connecting" && link.host?.id == h.id) tr("Connecting…") else if (near && !core.discovery.found.containsKey(h.id)) tr("Paired · Nearby over Bluetooth") else if (near) tr("Paired · Nearby") else tr("Paired · Not nearby"), first) {
+            val seen = core.discovery.found[h.id]
+            // Path while it is seen; the last contact when it isn't (the list is the lot 2 device list).
+            val how = seen?.let { if (core.discovery.pathOf(it.address) == "usb") tr("USB") else tr("Local network") } ?: ""
+            val ago = if (h.lastSeen > 0) android.text.format.DateUtils.getRelativeTimeSpanString(h.lastSeen).toString() else ""
+            val hint = when {
+                link.state == "connecting" && link.host?.id == h.id -> tr("Connecting…")
+                near && seen == null -> tr("Paired · Nearby over Bluetooth")
+                near -> listOfNotNull(tr("Paired · Nearby"), how.ifEmpty { null }).joinToString(" · ")
+                else -> listOfNotNull(tr("Paired · Not nearby"), ago.ifEmpty { null }).joinToString(" · ")
+            }
+            MacRow(h.name, hint, first) {
                 Secondary(tr("Forget"), pal.muted) { core.forget(h.id) }
                 // Nearby: Take over (a phone's hello takes the computer from whoever has it).
                 Primary(if (near) tr("Take over") else tr("Connect")) { core.connect(h) }

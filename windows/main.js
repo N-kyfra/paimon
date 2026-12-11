@@ -1456,16 +1456,24 @@ function applyLocalApi() {
   localApi.apply(!!settings.app.localApi).catch((e) => console.error('[api] ' + e.message)).then(() => pushState());
 }
 
-// Connection's status line: the path the session really takes. The cable (a phone's USB tethering)
-// is told apart by shared/lantype.js (the adapter's description on Windows); Bluetooth is its own.
+// The path to an address: Local network, USB (a phone's USB tethering) or Tailscale (its 100.64/10
+// range, a label only). '' when it isn't on one of this PC's networks.
+function pathFor(address) {
+  if (!address || /^ble:/.test(address)) return '';
+  const L = require('../shared/lantype.js');
+  const name = L.ifaceFor(address);
+  if (!name) return /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(address) ? 'Tailscale' : '';
+  return L.isUsbLink(name, address) ? 'USB' : 'Local network';
+}
+
+// Connection's status line: the path the session really takes. The cable is told apart by
+// shared/lantype.js (the adapter's description on Windows); Bluetooth is its own.
 function pathLabel() {
   const snap = link ? link.snapshot() : null;
   if (!snap || !snap.link || snap.link.state !== 'connected') return 'Not connected';
   const cur = link.current || {};
   if (cur.transport === 'ble') return 'Bluetooth';
-  const addr = cur.address || '';
-  const L = require('../shared/lantype.js');
-  return L.isUsbLink(L.ifaceFor(addr), addr) ? 'USB' : 'Local network';
+  return pathFor(cur.address) || 'Local network';
 }
 
 function buildState() {
@@ -1473,6 +1481,7 @@ function buildState() {
   return {
     device,
     path: pathLabel(), // Connection's status line: Not connected, Local network, USB or Bluetooth
+    pairedPath: pathFor(link && link.pairing && link.pairing.address), // the paired computer's path, when it is on one of our networks
     modules: Mods.view(settings.modules, modulesAtStart), // General › Modules
     deck: deck ? deck.view() : null, // the Deck page: shown while a device has a Deck
     ...link.snapshot(),
