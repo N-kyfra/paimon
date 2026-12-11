@@ -7,6 +7,8 @@ html, body {
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
 button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0; touch-action: none; }
+/* One icon set: the same 24 × 24 grid and 2 px stroke everywhere, in the text's colour. */
+.ic { width: 20px; height: 20px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 button.down, button.on { background: var(--accent); border-color: var(--accent); }
 body:not(.pad):not(.air) .kbd-only, body:not(.pad) .pad-only, body:not(.gamepad) .game-only, body:not(.voice) .voice-only, body:not(.air) .air-only, body:not(.present) .present-only { display: none !important; }
 
@@ -330,3 +332,11 @@ body.library #top, body.library #game, body.library #note, body.library #pad-not
 .lb-name { height: 46px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; touch-action: auto; user-select: text; -webkit-user-select: text; }
 #lib-sheet-cancel { flex: none; height: 42px; font-size: 15px; margin-top: 4px; touch-action: manipulation; }
 #motion-ask button { height: 40px; padding: 0 18px; background: var(--accent); border-color: var(--accent); touch-action: manipulation; }
+
+/* Icon sizes for the few places that need more than the default 20 px. */
+#edit-add .ic { width: 24px; height: 24px; }
+#handles .hd.rot .ic, #handles #pen .ic { width: 18px; height: 18px; }
+#movepad-grid .ic, #movepad-x .ic { width: 16px; height: 16px; }
+#dpad .ic { width: 22px; height: 22px; }
+.lb-tile.lb-new .ic { width: 28px; height: 28px; }
+#lib-top .ic { width: 20px; height: 20px; }

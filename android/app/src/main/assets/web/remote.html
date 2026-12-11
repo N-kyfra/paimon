@@ -8,6 +8,37 @@
   <link rel="stylesheet" href="remote.css">
 </head>
 <body>
+  <!-- One icon set for the whole page: a 24 × 24 grid, a 2 px stroke, currentColor, round caps.
+       No emoji or glyph characters as icons; each button keeps an aria-label and a title. -->
+  <svg id="icons" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M9.5 13.5h.01M13 13.5h.01M16.5 13.5h.01M8 17h8"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-7 7"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 6l4 4"/></symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></symbol>
+      <symbol id="i-grip" viewBox="0 0 24 24"><path d="M8 7h.01M8 12h.01M8 17h.01M16 7h.01M16 12h.01M16 17h.01"/></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M21 15v6h-6M3 15v6h6"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1 1-1.1 1.9M12 17h.01"/></symbol>
+      <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M20 5H9l-5 7 5 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M12 9l5 6M17 9l-5 6"/></symbol>
+      <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H5"/><path d="M9 10l-4 4 4 4"/></symbol>
+    </defs>
+  </svg>
+
   <header id="top">
     <span id="name" data-i18n>Remote</span>
     <button id="b-rotate" class="pad-only" aria-label="Rotate" data-i18n>Rotate</button>
@@ -15,7 +46,7 @@
     <button id="b-map" class="game-only" aria-label="Keys" data-i18n>Keys</button>
     <button id="b-edit" class="game-only" aria-label="Edit layout" data-i18n>Edit</button>
     <button id="v-clear" class="voice-only" aria-label="Clear" data-i18n>Clear</button>
-    <button id="b-close" aria-label="Close">✕</button>
+    <button id="b-close" aria-label="Close" title="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
   </header>
   <div id="note" hidden><span id="note-text"></span><button id="note-on" hidden data-i18n>Turn on Remote</button></div>
 
@@ -38,10 +69,10 @@
       <div id="voice-status"><span id="voice-dot"></span><span id="voice-hint"></span></div>
     </div>
     <div id="voice-keys">
-      <button id="v-word" aria-label="Delete word">⌫ <span data-i18n>Word</span></button>
+      <button id="v-word" aria-label="Delete word" title="Delete word"><svg class="ic" aria-hidden="true"><use href="#i-backspace"/></svg><span data-i18n>Word</span></button>
       <button id="v-space" aria-label="Space" data-i18n>Space</button>
       <button id="v-tab" aria-label="Tab">Tab</button>
-      <button id="v-enter" class="primary" aria-label="Enter"><span data-i18n>Enter</span> ⏎</button>
+      <button id="v-enter" class="primary" aria-label="Enter" title="Enter"><span data-i18n>Enter</span><svg class="ic" aria-hidden="true"><use href="#i-enter"/></svg></button>
     </div>
     <p id="voice-help" data-i18n>Uses your keyboard's own voice typing: Gboard's microphone, or Dictation on iPhone. Each word appears on the computer as it shows here; fixes are typed there too. Clear starts a new box without deleting anything on the computer.</p>
   </section>
@@ -50,18 +81,18 @@
   <section id="game" class="game-only" dir="ltr">
     <!-- The canvas in Edit: handles round the chosen control (corners resize, the round one turns it) -->
     <div id="handles" hidden>
-      <div class="hd" data-h="nw"></div><div class="hd" data-h="n"></div><div class="hd" data-h="ne"></div>
-      <div class="hd" data-h="w"></div><div class="hd" data-h="e"></div>
-      <div class="hd" data-h="sw"></div><div class="hd" data-h="s"></div><div class="hd" data-h="se"></div>
-      <div class="hd rot" data-h="rot">⟳</div>
-      <div id="pen">✎</div>
+      <div class="hd" data-h="nw" aria-label="Resize from the top left" title="Resize"></div><div class="hd" data-h="n" aria-label="Resize from the top" title="Resize"></div><div class="hd" data-h="ne" aria-label="Resize from the top right" title="Resize"></div>
+      <div class="hd" data-h="w" aria-label="Resize from the left" title="Resize"></div><div class="hd" data-h="e" aria-label="Resize from the right" title="Resize"></div>
+      <div class="hd" data-h="sw" aria-label="Resize from the bottom left" title="Resize"></div><div class="hd" data-h="s" aria-label="Resize from the bottom" title="Resize"></div><div class="hd" data-h="se" aria-label="Resize from the bottom right" title="Resize"></div>
+      <div class="hd rot" data-h="rot" aria-label="Turn the control" title="Turn"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></div>
+      <div id="pen" aria-label="Edit this control" title="Key, name, appearance"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></div>
       <div id="h-read"></div>
     </div>
     <!-- A small pad by the chosen control: nudge it by the fine step, one press at a time -->
     <div id="movepad" hidden>
-      <div id="movepad-top"><span id="movepad-step">1 px</span><button id="movepad-x">✕</button></div>
+      <div id="movepad-top"><span id="movepad-step">1 px</span><button id="movepad-x" aria-label="Close the nudge pad" title="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <div id="movepad-grid">
-        <button data-m="up">▲</button><button data-m="left">◀</button><button data-m="right">▶</button><button data-m="down">▼</button>
+        <button data-m="up" aria-label="Nudge up" title="Up"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button><button data-m="left" aria-label="Nudge left" title="Left"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button><button data-m="right" aria-label="Nudge right" title="Right"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button><button data-m="down" aria-label="Nudge down" title="Down"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
       </div>
     </div>
     <button class="g shoulder trigger" id="g-lt" data-id="lt">LT</button>
@@ -73,10 +104,10 @@
     <div class="stick" id="ls"><div class="knob"></div></div>
     <div class="stick" id="rs"><div class="knob"></div></div>
     <div id="dpad">
-      <button class="g" data-id="up" aria-label="Up">▲</button>
-      <button class="g" data-id="left" aria-label="Left">◀</button>
-      <button class="g" data-id="right" aria-label="Right">▶</button>
-      <button class="g" data-id="down" aria-label="Down">▼</button>
+      <button class="g" data-id="up" aria-label="Up" title="Up"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+      <button class="g" data-id="left" aria-label="Left" title="Left"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <button class="g" data-id="right" aria-label="Right" title="Right"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+      <button class="g" data-id="down" aria-label="Down" title="Down"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
     </div>
     <div id="abxy">
       <button class="g face y" data-id="y">Y</button>
@@ -92,9 +123,9 @@
   <!-- Editing the gamepad (Edit): drag a control to move it; tap one to size it, hide it, rename it or
        set its key; add buttons of your own. Saved as you go (Remote.kt's layout). -->
   <div id="edit-top" class="game-only" hidden>
-    <button id="edit-back" aria-label="Back">‹</button>
+    <button id="edit-back" aria-label="Back" title="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
     <b id="edit-profile"></b>
-    <button id="edit-menu-btn" aria-label="Menu">⋮</button>
+    <button id="edit-menu-btn" aria-label="Menu" title="Menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <button id="edit-done" data-i18n>Done</button>
   </div>
   <!-- Everything else, in one menu rather than a row that overflows -->
@@ -111,7 +142,9 @@
       <div id="edit-step"><button data-step="1" class="on">1 px</button><button data-step="5">5 px</button><button data-step="10">10 px</button></div>
     </div>
   </div>
-  <button id="edit-add" class="game-only" hidden>＋</button>
+  <button id="edit-add" class="game-only" hidden aria-label="Add a control" title="Add a control"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <!-- The settings box: a floating card, taken by its header, kept where it was put (by profile).
+       Three rows, wrapped rather than clipped; the VK code sits behind its own small button. -->
   <div id="edit-bar" class="game-only" hidden>
     <b id="edit-name"></b>
     <label id="edit-key-row"><span data-i18n>Key</span> <select id="edit-target"></select> <select id="edit-key"></select>
@@ -160,11 +193,11 @@
   <section id="lib-view" class="lib-only">
     <header id="lib-top">
       <b data-i18n>Gamepad library</b>
-      <button id="lib-help" aria-label="Help">?</button>
-      <button id="lib-import" aria-label="Import">📥</button>
-      <button id="lib-grid" class="on" aria-label="Grid">▦</button>
-      <button id="lib-listview" aria-label="List">☰</button>
-      <button id="lib-close" aria-label="Close">✕</button>
+      <button id="lib-help" aria-label="Help" title="Help"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button>
+      <button id="lib-import" aria-label="Import" title="Import"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button>
+      <button id="lib-grid" class="on" aria-label="Grid" title="Grid"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></button>
+      <button id="lib-listview" aria-label="List" title="List"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+      <button id="lib-close" aria-label="Close" title="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
     </header>
     <div id="lib-tiles"></div>
   </section>
@@ -205,8 +238,8 @@
       <button id="p-laser" data-i18n>Laser</button>
     </div>
     <button id="p-timer" aria-label="Timer">0:00</button>
-    <button id="p-prev" aria-label="Previous">‹ <span data-i18n>Previous</span></button>
-    <button id="p-next" aria-label="Next"><span data-i18n>Next</span> ›</button>
+    <button id="p-prev" aria-label="Previous" title="Previous"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-i18n>Previous</span></button>
+    <button id="p-next" aria-label="Next" title="Next"><span data-i18n>Next</span><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
     <button id="p-point" data-i18n>Hold to point</button>
   </section>
   <div id="motion-ask" hidden><p id="motion-ask-text"></p><button id="motion-ok" data-i18n>Allow motion</button></div>

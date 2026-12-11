@@ -27,6 +27,17 @@
   const HAPTIC_KEY = 'gamepad.haptic';
   let haptic = (() => { try { return localStorage.getItem(HAPTIC_KEY) !== '0'; } catch (_) { return true; } })();
   const $ = (id) => document.getElementById(id);
+  // An icon from the page's one set (24 × 24, 2 px stroke, currentColor), never a glyph character.
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function iconEl(name) {
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'ic');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(svgNS, 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.append(use);
+    return svg;
+  }
   // The app's language (I18n.kt through TD.tr): {name} parts filled from vars, English without the app.
   const lang = typeof TD.lang === 'function' ? TD.lang() : 'en';
   document.documentElement.lang = lang;
@@ -347,7 +358,7 @@
     ['Esc', 'Escape'], ['Tab', 'Tab'], ['Ctrl', 'ControlLeft', true], ['Alt', 'AltLeft', true], ['Shift', 'ShiftLeft', true], ['Win', 'MetaLeft', true],
     ['←', 'ArrowLeft'], ['↑', 'ArrowUp'], ['↓', 'ArrowDown'], ['→', 'ArrowRight'],
     ['⌫', 'Backspace'], ['Enter', 'Enter'], ['Del', 'Delete'], ['Home', 'Home'], ['End', 'End'], ['PgUp', 'PageUp'], ['PgDn', 'PageDown'], ['F5', 'F5'],
-    ['⏯', 'MediaPlayPause'], ['⏮', 'MediaTrackPrevious'], ['⏭', 'MediaTrackNext'], ['Vol −', 'AudioVolumeDown'], ['Vol +', 'AudioVolumeUp'], ['Mute', 'AudioVolumeMute'],
+    ['Play', 'MediaPlayPause'], ['Prev', 'MediaTrackPrevious'], ['Next', 'MediaTrackNext'], ['Vol −', 'AudioVolumeDown'], ['Vol +', 'AudioVolumeUp'], ['Mute', 'AudioVolumeMute'],
   ];
   const mods = new Map(); // code -> its button, while it's held for the next key
   function dropMods() {
@@ -670,13 +681,13 @@
     const type = c.type || 'button';
     if (type === 'button') return bindButton(el);
     if (type === 'dpad' || type === 'abxy' || type === 'pedals') {
-      const parts = type === 'dpad' ? [['up', '▲'], ['left', '◀'], ['right', '▶'], ['down', '▼']]
+      const parts = type === 'dpad' ? [['up', 'arrow-up'], ['left', 'arrow-left'], ['right', 'arrow-right'], ['down', 'arrow-down']]
         : type === 'abxy' ? [['y', 'Y'], ['x', 'X'], ['b', 'B'], ['a', 'A']] : [['lt', 'LT'], ['rt', 'RT']];
       for (const [id, txt] of parts) {
         const b = document.createElement('button');
         b.className = 'sub ' + id;
         b.dataset.id = id;
-        b.textContent = txt;
+        if (type === 'dpad') b.append(iconEl(txt)); else b.textContent = txt;
         el.append(b);
         bindButton(b);
       }
@@ -1299,7 +1310,9 @@
       use.textContent = t('Use');
       use.onclick = () => { layoutApply(p.layout); select(null); save(); presetShow(false); };
       const del = document.createElement('button');
-      del.textContent = '✕';
+      del.setAttribute('aria-label', t('Delete preset'));
+      del.title = t('Delete preset');
+      del.append(iconEl('close'));
       del.onclick = () => { keepPresets(presets().filter((x) => x.name !== p.name)); presetList(); };
       row.append(name, use, del);
       box.append(row);
@@ -1507,8 +1520,9 @@
     meta.textContent = n === 1 ? t('1 command') : t('{count} commands', { count: n });
     const more = document.createElement('button');
     more.className = 'lb-more';
-    more.textContent = '⋯';
+    more.append(iconEl('menu'));
     more.setAttribute('aria-label', t('Actions'));
+    more.title = t('Actions');
     more.addEventListener('click', (e) => { e.stopPropagation(); libMenu(p.id); });
     let hold = 0, held = false;
     el.addEventListener('pointerdown', () => {
@@ -1525,7 +1539,7 @@
     const el = document.createElement('button');
     el.className = 'lb-tile lb-new';
     const plus = document.createElement('span');
-    plus.textContent = '＋';
+    plus.append(iconEl('plus'));
     const label = document.createElement('b');
     label.textContent = t('New profile');
     el.append(plus, label);
