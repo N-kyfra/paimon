@@ -99,12 +99,15 @@ class Discovery extends EventEmitter {
     this.waiters = new Map(); // address -> resolve(device) for unicast probes
     this.wantProbes = true; // main turns this off while connected
     this.sock = null;
+    this.running = false;
     this.timers = [];
     this.sendErrors = new Set();
     this.extras = []; // Bluetooth (blepipe.js BleHost, BleGuest): devices near but not on this network, {list(), invite?(id)}
   }
 
   start() {
+    if (this.running) return;
+    this.running = true;
     this._bind();
     // One timer for all three (one wakeup every BEACON_MS): the beacon, the stale ones gone, and
     // every PROBE_MS a probe. Beacons stay at BEACON_MS: other computers drop us after DEVICE_STALE_MS.
@@ -117,7 +120,17 @@ class Discovery extends EventEmitter {
     }, P.BEACON_MS));
   }
 
+  // Connection's switch: answer searches and announce ourselves, or stop (and say so).
+  setOn(on) {
+    if (on) this.start();
+    else {
+      this.stop();
+      this._setStatus(false, '');
+    }
+  }
+
   stop() {
+    this.running = false;
     for (const t of this.timers) clearInterval(t);
     clearTimeout(this.bindTimer);
     if (this.sock) try { this.sock.close(); } catch (e) { /* closed */ }
@@ -221,7 +234,7 @@ class Discovery extends EventEmitter {
       this._setStatus(false, err.code === 'EACCES' || err.code === 'EADDRINUSE'
         ? 'Port ' + P.DISCOVERY_PORT + ' is in use by another program (another copy of TwinDesk, or one in WSL)'
         : 'Can’t listen (' + (err.code || err.message) + ')');
-      this.bindTimer = setTimeout(() => this._bind(), RETRY_BIND_MS);
+      if (this.running) this.bindTimer = setTimeout(() => this._bind(), RETRY_BIND_MS);
     });
     this.sock = sock;
     sock.bind(P.DISCOVERY_PORT, () => {

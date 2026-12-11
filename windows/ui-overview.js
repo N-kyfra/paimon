@@ -65,6 +65,8 @@ UI.tab({
     ]);
 
     // ---- this PC + connect by address (always visible) ----
+    // The path the session really takes (main.js pathLabel): Not connected, Local network, USB, Bluetooth.
+    const pathRow = UI.row(t('Connection'), t('Not connected'));
     const addrVal = el('span', { class: 'value addr', attrs: { 'data-literal': '' } });
     const copyBtn = UI.button(t('Copy'), () => UI.state && api.copyText(UI.state.addresses[0] || ''), 'small');
     const addrRow = UI.row('{me}', '', [addrVal, copyBtn]);
@@ -82,6 +84,8 @@ UI.tab({
 
     // ---- found nearby (always visible) ----
     const discRow = UI.row(t('Can’t look for computers on this network.'), '', [UI.button(t('Fix firewall'), () => api.fixFirewall(), 'small')], { literal: true });
+    const discSw = UI.switch((v) => api.setDiscovery(v), { label: t('Answer search requests') });
+    const discSwRow = UI.row(t('Answer search requests'), t('Phones and computers find this PC on the network and the USB cable'), [discSw]);
     const foundList = el('div');
     // General's two Bluetooth switches, here too: who can turn up through Bluetooth.
     const bleSw = UI.switch((v) => api.setNet({ ble: v }), { label: t('Bluetooth with phones') });
@@ -114,8 +118,8 @@ UI.tab({
     // Three groups, as General's list: Nearby (this computer's addresses, who's around, pairing), Paired (and TwinDesk Web), Settings.
     body.append(UI.groupedSections([
       { id: 'nearby', title: t('Nearby'), cards: [
-          UI.card('', [addrRow, ipRow]),
-          UI.card(t('Found nearby'), [discRow, foundList], { actions: [refresh] }),
+          UI.card('', [pathRow, addrRow, ipRow]),
+          UI.card(t('Found nearby'), [discSwRow, discRow, foundList], { actions: [refresh] }),
           ...(qrPair ? [qrPair.el] : []),
           hero,
           returnCard,
@@ -278,6 +282,7 @@ UI.tab({
       if (qrPair) qrPair.update(s);
 
       // this PC
+      pathRow.setHint(t(s.path || 'Not connected'));
       addrVal.textContent = s.addresses.length ? s.addresses[0] : t('No network'); // The one the other computer can reach
       copyBtn.hidden = !s.addresses.length;
       const busy = !!s.pairing && s.pairing.phase !== 'failed';
@@ -288,10 +293,11 @@ UI.tab({
 
       // found nearby
       const d = s.discovery || { on: true, error: '' };
+      discSw.set(d.on !== false);
       const fwBad = s.firewall && s.firewall.ok === false && !s.firewall.checking;
       const blocked = !d.on || fwBad;
-      discRow.hidden = !blocked;
-      discRow.setHint(!d.on ? t('{error}. Connect by address still works.', { error: t(d.error || '') }) : t('The firewall blocks it. Connect by address may still work.'));
+      discRow.hidden = !fwBad;
+      discRow.setHint(t('The firewall blocks it. Connect by address may still work.'));
       // Paired both ways: the computer we connect to (s.paired) and the ones that connect to us (s.guests).
       const known = new Set([...(s.paired ? [s.paired.macId] : []), ...s.guests.map((g) => g.id)]);
       const live = s.peer && connected ? s.peer.id : '';
@@ -342,7 +348,10 @@ UI.tab({
             return sub;
           })];
         });
-        if (!rows.length && !blocked) rows.push(UI.row(t('Looking for computers…'), t('Open TwinDesk on the other computer.')));
+        if (!rows.length) {
+          if (!d.on) rows.push(UI.row(t('Search is off'), t('Turn it on above to find phones and computers.')));
+          else if (!fwBad) rows.push(UI.row(t('Looking for computers…'), t('Open TwinDesk on the other computer.')));
+        }
         foundList.replaceChildren(...rows);
         if (focus) focus.focus();
       }

@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('macshare', {
   pair: call('pair'),
   connectAddress: call('connectAddress'),
   refreshFound: call('refreshFound'),
+  setDiscovery: call('setDiscovery'), // Connection: answer searches on the network and the USB cable
   copyText: call('copyText'),
   copyLiteral: call('copyLiteral'), // Activity: a notification or a call, text only
   deviceDo: call('deviceDo'),

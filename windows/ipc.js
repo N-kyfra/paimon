@@ -69,6 +69,8 @@ function setupIpc(ctx) {
     if (port >= 1 && port <= 65535) link.startPairing({ address: m[1], port, macName: m[1] });
   });
   handle('refreshFound', () => discovery.refresh());
+  // Connection's switch: answer the phones' and computers' searches, or stop.
+  handle('setDiscovery', (on) => { discovery.setOn(on === true); ctx.push(); });
   // A chat's answer (Messages' chat apps: shared/chats.js) or a notification's.
   handle('notifReply', (r) => r && typeof r === 'object' && (r.chat ? !!(ctx.chats && ctx.chats() && ctx.chats().reply(String(r.chat), r.text, r.image, r.remove === true))
     : r.dismiss ? notifs.dismiss(String(r.id || '')) : Number.isInteger(r.act) ? notifs.act(String(r.id || ''), r.act) // Overview's × and buttons (shared/notifacts.js)

@@ -715,12 +715,14 @@ private fun OverviewPage(core: Core, v: Int, connection: Boolean) {
     // What each feature does in each direction is on its own page (the switches are shared with the
     // computer): Overview keeps to the link, the computer's controls and the way to its screen.
 
-    // Refresh: asks every computer on the network to answer now (they also announce themselves every few seconds).
-    var looking by remember { mutableStateOf(false) }
-    LaunchedEffect(looking) { if (looking) { kotlinx.coroutines.delay(1500); looking = false } }
+    // Search: asks every computer on the network to answer now (they also announce themselves every
+    // few seconds). It lasts 5 s at most; after that the page says nothing answered.
+    var searchAt by remember { mutableStateOf(0) }
+    var searching by remember { mutableStateOf(true) }
+    LaunchedEffect(searchAt) { searching = true; kotlinx.coroutines.delay(5000); searching = false }
     if (host == null) MacCard(tr("Nearby"), action = {
-        TextButton(onClick = { looking = true; Thread { runCatching { core.discovery.probe() } }.start() }, enabled = !looking) {
-            Text(if (looking) tr("Looking…") else tr("Refresh"), color = pal.accent, fontSize = 14.sp)
+        TextButton(onClick = { searchAt++; Thread { runCatching { core.discovery.probe() } }.start() }, enabled = !searching) {
+            Text(if (searching) tr("Looking…") else tr("Refresh"), color = pal.accent, fontSize = 14.sp)
         }
     }) {
         val hosts = core.hosts()
@@ -738,16 +740,26 @@ private fun OverviewPage(core: Core, v: Int, connection: Boolean) {
             }
             first = false
         }
-        for (f in core.nearby().filter { f -> hosts.none { it.id == f.id } }) {
-            MacRow(f.name, "${if (f.os == "mac") "Mac" else if (f.os == "linux") "Linux" else "PC"} · ${if (f.address.startsWith("ble:") || f.address.startsWith("blp:")) tr("Bluetooth") else f.address}", first) { Secondary(tr("Pair")) { core.pair(f) } }
+        val near = core.nearby().filter { f -> hosts.none { it.id == f.id } }
+        for (f in near) {
+            val how = if (f.address.startsWith("ble:") || f.address.startsWith("blp:")) tr("Bluetooth")
+                else if (core.discovery.pathOf(f.address) == "usb") tr("USB") else tr("Local network")
+            MacRow(f.name, "${if (f.os == "mac") "Mac" else if (f.os == "linux") "Linux" else "PC"} · $how · ${f.address}", first) { Secondary(tr("Pair")) { core.pair(f) } }
             first = false
         }
-        if (first) MacRow(tr("Looking for computers…"), if (core.bleOn && core.ble.allowed()) tr("Open Paimon on your computer. Use the same Wi-Fi network, or turn on Bluetooth.") else tr("Open Paimon on your computer, on the same Wi-Fi network"), true)
+        if (hosts.isEmpty() && near.isEmpty()) {
+            if (searching) MacRow(tr("Looking for computers…"), if (core.bleOn && core.ble.allowed()) tr("Open Paimon on your computer. Use the same Wi-Fi network, USB cable, or Bluetooth.") else tr("Open Paimon on your computer, on the same Wi-Fi network or USB cable."), true)
+            else MacRow(tr("No computer found"), tr("Check that Paimon is open on your computer, and that this phone is on the same Wi-Fi network or connected by USB."), true)
+        }
         BleSwitch(core, tr("Allow Nearby devices permission in General"))
         var addr by remember { mutableStateOf("") }
+        var advanced by remember { mutableStateOf(false) }
         Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(pal.line))
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("Pair by address"), color = pal.text, fontSize = 15.sp)
+        MacRow(tr("Advanced"), tr("Connect by address")) {
+            Secondary(if (advanced) tr("Hide") else tr("Show")) { advanced = !advanced }
+        }
+        if (advanced) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Connect by address"), color = pal.text, fontSize = 15.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(addr, { addr = it }, placeholder = { Text("192.168.1.20", color = pal.faint) }, singleLine = true, modifier = Modifier.weight(1f),
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = pal.text), shape = RoundedCornerShape(8.dp),

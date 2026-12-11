@@ -142,6 +142,29 @@ class Discovery(
 
     fun list(): List<Found> = found.values.sortedWith(compareByDescending<Found> { it.invited }.thenBy { it.name })
 
+    // The path a computer is reached on: "usb" when the interface carrying its address is the USB
+    // cable's tethering (rndis0, usb0, ncm0 on Android), "lan" otherwise. The address's own network
+    // is the one that carries the packets, so that interface decides (the PC on the cable is on
+    // the USB interface's subnet, never on Wi-Fi's).
+    fun pathOf(address: String): String = runCatching {
+        val peer = InetAddress.getByName(address) as? Inet4Address ?: return@runCatching "lan"
+        val peerInt = peer.address.fold(0) { n, b -> (n shl 8) or (b.toInt() and 0xff) }
+        for (ni in NetworkInterface.getNetworkInterfaces()) {
+            if (!ni.isUp || ni.isLoopback) continue
+            for (ia in ni.interfaceAddresses) {
+                val a = ia.address as? Inet4Address ?: continue
+                val p = ia.networkPrefixLength.toInt().coerceIn(0, 32)
+                val mask = if (p == 0) 0 else -1 shl (32 - p)
+                val ai = a.address.fold(0) { n, b -> (n shl 8) or (b.toInt() and 0xff) }
+                if ((ai and mask) == (peerInt and mask)) {
+                    val n = ni.name.lowercase()
+                    return@runCatching if (n.startsWith("rndis") || n.startsWith("usb") || n.startsWith("ncm")) "usb" else "lan"
+                }
+            }
+        }
+        "lan"
+    }.getOrDefault("lan")
+
     private fun beaconMsg(): JSONObject = self().put("t", Proto.T.BEACON).put("v", Proto.VERSION).put("os", Proto.OS)
         .put("role", "guest").put("port", Proto.PORT).put("fp", "")
         .apply { if (peerOn) { put("ap", 1); if (peerPort > 0) put("phost", peerPort) } } // a phone for other phones (computers ignore both)

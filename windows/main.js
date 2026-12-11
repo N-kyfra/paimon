@@ -1456,10 +1456,23 @@ function applyLocalApi() {
   localApi.apply(!!settings.app.localApi).catch((e) => console.error('[api] ' + e.message)).then(() => pushState());
 }
 
+// Connection's status line: the path the session really takes. The cable (a phone's USB tethering)
+// is told apart by shared/lantype.js (the adapter's description on Windows); Bluetooth is its own.
+function pathLabel() {
+  const snap = link ? link.snapshot() : null;
+  if (!snap || !snap.link || snap.link.state !== 'connected') return 'Not connected';
+  const cur = link.current || {};
+  if (cur.transport === 'ble') return 'Bluetooth';
+  const addr = cur.address || '';
+  const L = require('../shared/lantype.js');
+  return L.isUsbLink(L.ifaceFor(addr), addr) ? 'USB' : 'Local network';
+}
+
 function buildState() {
   const miss = missing();
   return {
     device,
+    path: pathLabel(), // Connection's status line: Not connected, Local network, USB or Bluetooth
     modules: Mods.view(settings.modules, modulesAtStart), // General › Modules
     deck: deck ? deck.view() : null, // the Deck page: shown while a device has a Deck
     ...link.snapshot(),
