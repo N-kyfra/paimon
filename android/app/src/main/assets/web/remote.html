@@ -179,22 +179,22 @@
         <label class="eb-field" id="edit-waxis-row" hidden><span>Axis</span>
           <select id="edit-waxis" aria-label="Steering axis" title="Steering axis"><option value="leftX">Left stick X</option><option value="rightX">Right stick X</option></select></label>
       </div>
-      <!-- The pixel nudge of the chosen control: arrows and a step, in the box that dodges it -->
-      <div class="eb-row" id="nudge" hidden role="group" aria-label="Move the selected control">
-        <div id="nudge-pad" role="group" aria-label="Move">
-          <button type="button" data-nmove="up" aria-label="Move up" title="Move up"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
-          <button type="button" data-nmove="left" aria-label="Move left" title="Move left"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
-          <button type="button" data-nmove="right" aria-label="Move right" title="Move right"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
-          <button type="button" data-nmove="down" aria-label="Move down" title="Move down"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
-        </div>
-        <div id="nudge-steps" role="group" aria-label="Step">
-          <button type="button" data-nstep="1">1 px</button>
-          <button type="button" data-nstep="5" class="active">5 px</button>
-          <button type="button" data-nstep="10">10 px</button>
-        </div>
-      </div>
     </div>
     <input id="edit-icon-file" type="file" accept="image/*" hidden>
+  </div>
+  <!-- The pixel nudge: its own small card, floating beside the chosen control (never over it) -->
+  <div id="nudge" class="game-only" hidden role="group" aria-label="Move the selected control">
+    <div id="nudge-pad" role="group" aria-label="Move">
+      <button type="button" data-nmove="up" aria-label="Move up" title="Move up"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+      <button type="button" data-nmove="left" aria-label="Move left" title="Move left"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <button type="button" data-nmove="right" aria-label="Move right" title="Move right"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+      <button type="button" data-nmove="down" aria-label="Move down" title="Move down"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
+    </div>
+    <div id="nudge-steps" role="group" aria-label="Step">
+      <button type="button" data-nstep="1">1 px</button>
+      <button type="button" data-nstep="5" class="active">5 px</button>
+      <button type="button" data-nstep="10">10 px</button>
+    </div>
   </div>
 
   <!-- The keys of a control (Keyboard): a full AZERTY keyboard, function keys and numpad -->

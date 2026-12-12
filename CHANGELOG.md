@@ -9,6 +9,24 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.4
+
+### New
+- **Android: the settings box shows only the selected control's own options**: stick side
+  (left/right), D-pad mode (gamepad or arrow keys), scroll wheel axis and direction, steering wheel
+  axis — each row appears only for the type it belongs to.
+- **Android: the pixel nudge pad is its own card floating beside the selected control**: SVG arrows
+  with labels, 1/5/10 px steps, press and hold to repeat; it never covers the control and follows it
+  as it moves (or is dragged).
+- **Android: the editor's top bar sits at the top right and is tighter** (back, profile name, ⋮,
+  Done).
+- **Android: a control with no label is titled by its type** — a new stick says Joystick, not
+  Button.
+
+## 3.4.3
+
+- Interim test build (per-type options and the first nudge pad), superseded by 3.4.4.
+
 ## 3.4.2
 
 ### New
