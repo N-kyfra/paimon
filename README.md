@@ -22,6 +22,7 @@ Une version n'est complète que quand les deux applications sont sorties : le co
 
 ## Versions
 
+- 3.4.2 : bibliothèque de manettes parlante (aperçu réel de chaque manette), recherche, filtres Toutes / Personnelles / Modèles, pastilles de mode, banc d'essai depuis la liste, Modifier direct dans le menu d'une fiche.
 - 3.3.7 : la section Gamepad ouvre directement la bibliothèque de profils, un bouton d'aide redonne l'accès au texte d'aide et à la manette Bluetooth, un profil vierge est réellement vide.
 - 3.3.6 : bibliothèque de profils par jeu, une tuile par profil, création depuis un modèle ou depuis rien.
 - 3.3.5 : Deck visible sans PC, entrée Gamepad dans le menu More.

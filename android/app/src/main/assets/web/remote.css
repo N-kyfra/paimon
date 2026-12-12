@@ -319,7 +319,36 @@ body.library #top, body.library #game, body.library #note, body.library #pad-not
 .lb-tile.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .lb-tile b { display: block; font-size: 14px; margin-top: 6px; padding-right: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-meta { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+/* The search, the filters and the modes, above the tiles */
+#lib-search { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; margin-bottom: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+#lib-search .ic { color: var(--muted); }
+#lib-search input { flex: 1; min-width: 0; height: 100%; font: inherit; font-size: 15px; color: var(--text); background: transparent; border: 0; outline: none; touch-action: auto; user-select: text; -webkit-user-select: text; }
+#lib-search input::placeholder { color: var(--muted); }
+#lib-search input::-webkit-search-cancel-button { display: none; }
+#lib-q-clear { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); }
+#lib-q-clear[hidden] { display: none; }
+#lib-chips, #lib-modes { flex: none; display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+#lib-chips::-webkit-scrollbar, #lib-modes::-webkit-scrollbar { display: none; }
+#lib-chips .chip, #lib-modes .mode { flex: none; height: 32px; padding: 0 12px; font-size: 13px; border-radius: 16px; color: var(--text); background: transparent; touch-action: manipulation; }
+#lib-chips .chip.on, #lib-modes .mode.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.lb-empty { grid-column: 1 / -1; padding: 18px 4px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .lb-prev { position: relative; width: 100%; height: 0; padding-bottom: 48%; box-sizing: content-box; border-radius: 10px; background: var(--pad); border: 1px solid var(--line); overflow: hidden; }
+/* A real picture of the pad: a ring and a knob for a stick, a cross for the D-pad, four coloured
+   circles for A B X Y, and a rounded key for every other button. The profile's tone tints the keys. */
+.lb-prev .pb { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; display: grid; place-items: center; color: #fff; font-size: 6px; line-height: 1; font-weight: 700; }
+.lb-prev .pb.key { min-width: 18px; height: 12px; padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--tone) 45%, #26262a); border: 1px solid color-mix(in srgb, var(--tone) 65%, #3a3a3f); font-size: 6.5px; }
+.lb-prev .pb.stick { width: 26px; height: 26px; border-radius: 50%; background: #26262a; border: 1px solid #45454b; }
+.lb-prev .pb.stick i { width: 12px; height: 12px; border-radius: 50%; background: var(--tone); }
+.lb-prev .pb.dpad { width: 24px; height: 24px; }
+.lb-prev .pb.dpad b, .lb-prev .pb.dpad u { position: absolute; left: 50%; top: 50%; margin: 0; padding: 0; font-size: 0; transform: translate(-50%, -50%); background: color-mix(in srgb, var(--tone) 50%, #3a3a3f); border-radius: 2px; }
+.lb-prev .pb.dpad b { width: 8px; height: 22px; }
+.lb-prev .pb.dpad u { width: 22px; height: 8px; }
+.lb-prev .pb.abxy { width: 32px; height: 32px; }
+.lb-prev .pb.abxy i { position: absolute; width: 10px; height: 10px; border-radius: 50%; font-style: normal; font-size: 6px; display: grid; place-items: center; color: #111; font-weight: 800; }
+.lb-prev .pb.bar { width: 12px; height: 28px; border-radius: 6px; background: color-mix(in srgb, var(--tone) 45%, #26262a); border: 1px solid #45454b; }
+.lb-prev .pb.touch { width: 28px; height: 20px; border-radius: 5px; border: 1px dashed #5a5a60; background: transparent; }
+.lb-prev .pb.own { background: color-mix(in srgb, var(--tone) 55%, #2a2a2e); border-radius: 40%; }
+#test-read { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .lb-dot { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 11px; height: 11px; padding: 0 1px; box-sizing: border-box; border-radius: 50%; background: #3a3a3c; color: #e5e5ea; font-size: 6.5px; line-height: 1; font-weight: 600; }
 .lb-dot.big { min-width: 17px; height: 17px; font-size: 8px; background: #48484a; }
 .lb-dot.own { background: var(--accent); }
@@ -351,3 +380,22 @@ body.library #top, body.library #game, body.library #note, body.library #pad-not
 #dpad .ic { width: 22px; height: 22px; }
 .lb-tile.lb-new .ic { width: 28px; height: 28px; }
 #lib-top .ic { width: 20px; height: 20px; }
+
+/* The pixel nudge: a row of the floating box (which never covers the chosen control). */
+#nudge { align-items: center; gap: 8px; }
+#nudge[hidden] { display: none; }
+#nudge-pad { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(2, 34px); gap: 2px; }
+#nudge-pad [data-nmove="up"] { grid-column: 2; grid-row: 1; }
+#nudge-pad [data-nmove="left"] { grid-column: 1; grid-row: 2; }
+#nudge-pad [data-nmove="down"] { grid-column: 2; grid-row: 2; }
+#nudge-pad [data-nmove="right"] { grid-column: 3; grid-row: 2; }
+#nudge button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0;
+  border-radius: 9px; background: var(--pad); }
+#nudge button:active, #nudge button.down { background: var(--accent); border-color: var(--accent); }
+#nudge-steps { display: flex; gap: 4px; }
+#nudge-steps button { width: auto; padding: 0 8px; font-size: 12px; }
+#nudge-steps button.active { border-color: var(--accent); color: var(--accent); }
+/* A slider-type control (Molette with an axis): its track shows the direction it reads. */
+.ct-wheel.ax-v::before, .ct-wheel.ax-h::before { content: ''; position: absolute; inset: 18%; border-radius: 8px; border: 1px dashed var(--line); pointer-events: none; }
+.ct-wheel.ax-v::before { border-left: none; border-right: none; }
+.ct-wheel.ax-h::before { border-top: none; border-bottom: none; }

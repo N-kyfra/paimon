@@ -9,6 +9,22 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.2
+
+### New
+- **Android: the gamepad library shows the pad itself**: every tile draws its profile's real
+  controls — a ring and a knob for each stick, a cross for the D-pad, the four coloured A B X Y
+  buttons, and a key for every other button, at the size the profile gives it. The profile's colour
+  tints its keys.
+- **Android: search and filters above the library**: type a name to find a gamepad at once; All,
+  Mine and Templates pick from where a profile came.
+- **Android: mode chips**: Keyboard & mouse, Xbox gamepad and ZQSD group the library. A gamepad's
+  mode is set in its ⋯ menu and only groups the list; it never changes the keys a gamepad sends.
+- **Android: a test bench from the list**: ⋯ › Test bench opens the gamepad alone, its controls
+  lighting as they are pressed and their name in the bar; Done is back in the library.
+- **Android: Edit in a profile's ⋯ menu opens the layout directly**, without Play and its Edit
+  button first.
+
 ## 3.3.6
 
 ### New

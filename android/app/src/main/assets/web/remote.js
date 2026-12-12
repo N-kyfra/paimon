@@ -582,7 +582,9 @@
         if (code) press(code, down);
         return;
       }
-      if (asPad()) return padButton(id, down);
+      // A cluster cell may force its own mode (the D-pad's Manette / Flèches clavier setting).
+      const force = el.dataset.force;
+      if (force ? force === 'pad' : asPad()) return padButton(id, down);
       const k = padKey(id);
       if (k) press(k, down);
     };
@@ -657,6 +659,17 @@
   };
   stick($('ls'), lsMove);
 
+  // A control that sets one analog axis (a Molette with an axis): sticks keep their other axis,
+  // triggers go 0..1.
+  const axisVals = { leftX: 0, leftY: 0, rightX: 0, rightY: 0 };
+  function axisSet(axis, v) {
+    if (axis === 'lt' || axis === 'rt') return padSet(axis, v);
+    if (!(axis in axisVals)) return;
+    axisVals[axis] = v;
+    const side = axis.startsWith('right') ? 'right' : 'left';
+    padSet(side === 'right' ? 'rx' : 'lx', axisVals[side + 'X'], side === 'right' ? 'ry' : 'ly', axisVals[side + 'Y']);
+  }
+
   // Right stick: the mouse, every frame while it's pushed, faster the further (fine aim near the middle).
   let rs = { x: 0, y: 0 };
   let rsFrame = 0;
@@ -687,6 +700,8 @@
         const b = document.createElement('button');
         b.className = 'sub ' + id;
         b.dataset.id = id;
+        // The D-pad's own mode (Manette / Flèches clavier); the other clusters follow the app's.
+        if (type === 'dpad') b.dataset.force = c.dmode === 'keys' ? 'keys' : c.dmode === 'pad' ? 'pad' : '';
         if (type === 'dpad') b.append(iconEl(txt)); else b.textContent = txt;
         el.append(b);
         bindButton(b);
@@ -697,8 +712,10 @@
       const knob = document.createElement('div');
       knob.className = 'knob';
       el.append(knob);
+      const side = c.side === 'right' ? 'right' : 'left';
       return stick(el, (x, y) => {
-        if (asPad()) return padSet('lx', x, 'ly', y);
+        if (asPad()) return padSet(side === 'right' ? 'rx' : 'lx', x, side === 'right' ? 'ry' : 'ly', y);
+        if (side === 'right') return rsMove(x, y); // the right stick is the pointer, as the built-in one
         const T = 0.4;
         lsSet('lsUp', y < -T); lsSet('lsDown', y > T); lsSet('lsLeft', x < -T); lsSet('lsRight', x > T);
       });
@@ -731,6 +748,25 @@
       return;
     }
     if (type === 'wheel') {
+      const axis = c.axis && c.axis !== 'scroll' ? c.axis : '';
+      if (axis) {
+        // A Molette with an axis: where the finger is on it sets that axis (the old slider).
+        const h = c.orient === 'h';
+        el.classList.add(h ? 'ax-h' : 'ax-v');
+        let pid = null;
+        const set = (e) => {
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const p = Math.max(0, Math.min(1, h ? (e.clientX - r.left) / r.width : 1 - (e.clientY - r.top) / r.height));
+          axisSet(axis, axis === 'lt' || axis === 'rt' ? p : p * 2 - 1);
+        };
+        el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); el.classList.add('active'); set(e); });
+        el.addEventListener('pointermove', (e) => { if (e.pointerId === pid) set(e); });
+        const end = (e) => { if (e.pointerId !== pid) return; pid = null; el.classList.remove('active'); axisSet(axis, 0); };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+        return;
+      }
       let pid = null, ly = 0;
       el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); ly = e.clientY; });
       el.addEventListener('pointermove', (e) => {
@@ -745,15 +781,20 @@
       return;
     }
     if (type === 'steering') {
+      const waxis = c.waxis === 'rightX' ? 'rx' : 'lx';
+      const turn = (dir) => { // −1, 0, 1: the analog axis in gamepad mode, the left stick's keys otherwise
+        if (asPad()) return padSet(waxis, dir);
+        lsSet('left', dir < 0); lsSet('right', dir > 0);
+      };
       let pid = null, lx = 0;
       el.addEventListener('pointerdown', (e) => { if (pid != null) return; e.preventDefault(); pid = e.pointerId; el.setPointerCapture(pid); lx = e.clientX; });
       el.addEventListener('pointermove', (e) => {
         if (e.pointerId !== pid) return;
         const dx = e.clientX - lx;
         lx = e.clientX;
-        if (dx < -2) { lsSet('left', true); lsSet('right', false); } else if (dx > 2) { lsSet('right', true); lsSet('left', false); }
+        if (dx < -2) turn(-1); else if (dx > 2) turn(1);
       });
-      const end = (e) => { if (e.pointerId !== pid) return; pid = null; lsSet('left', false); lsSet('right', false); };
+      const end = (e) => { if (e.pointerId !== pid) return; pid = null; turn(0); };
       el.addEventListener('pointerup', end);
       el.addEventListener('pointercancel', end);
     }
@@ -986,7 +1027,7 @@
     for (const id of Object.keys(UNITS)) {
       const it = typeof items[id] === 'object' && items[id] ? items[id] : {};
       // A blank profile (or a control never placed): hidden until the person places it explicitly.
-      layout.items[id] = placed(it) ? it : { ...it, hide: true };
+      layout.items[id] = shown(it) ? it : { ...it, hide: true };
       place(unitEl(id), layout.items[id]);
     }
     for (const c of custom) makeCustom(c);
@@ -1218,6 +1259,7 @@
     for (const el of document.querySelectorAll('#game [data-unit].sel')) el.classList.remove('sel');
     sel = id;
     $('edit-bar').hidden = !id;
+    $('nudge').hidden = !(editing && id); // the pixel nudge moves the chosen control only
     if (!id) { $('kb-panel').hidden = true; redraw(); return; }
     const el = unitEl(id);
     el.classList.add('sel');
@@ -1251,6 +1293,19 @@
       $('edit-down').value = /^#[0-9a-f]{6}$/i.test(it.down || '') ? it.down : '#0a84ff';
       $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
     }
+    // Its own settings, by type (and only for that type).
+    const type = custom ? (it.type || 'button') : '';
+    const has = (...kinds) => kinds.includes(type);
+    $('eb-row-type').hidden = !has('joystick', 'dpad', 'wheel', 'steering');
+    $('edit-side-row').hidden = !has('joystick');
+    $('edit-dmode-row').hidden = !has('dpad');
+    $('edit-axis-row').hidden = !has('wheel');
+    $('edit-orient-row').hidden = !(type === 'wheel' && it.axis && it.axis !== 'scroll');
+    $('edit-waxis-row').hidden = !has('steering');
+    if (has('joystick')) $('edit-side').value = it.side === 'right' ? 'right' : 'left';
+    if (has('dpad')) $('edit-dmode').value = it.dmode === 'keys' ? 'keys' : 'pad';
+    if (has('wheel')) { $('edit-axis').value = it.axis || 'scroll'; $('edit-orient').value = it.orient === 'h' ? 'h' : 'v'; }
+    if (has('steering')) $('edit-waxis').value = it.waxis === 'rightX' ? 'rightX' : 'leftX';
     redraw();
     if (!barRestored) restoreBar();
     avoidSelected();
@@ -1370,6 +1425,58 @@
     undoBtn();
   };
   undoBtn();
+
+  // ---- its own settings by type: written on the control, which is built again to take them ----
+  const typeChanged = () => {
+    if (!sel || !isCustom(sel)) return;
+    const id = sel;
+    const it = itemOf(id);
+    unitEl(id).remove();
+    makeCustom(it);
+    select(id);
+    save();
+  };
+  $('edit-side').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).side = $('edit-side').value; typeChanged(); } };
+  $('edit-dmode').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).dmode = $('edit-dmode').value; typeChanged(); } };
+  $('edit-axis').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).axis = $('edit-axis').value; typeChanged(); } };
+  $('edit-orient').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).orient = $('edit-orient').value; typeChanged(); } };
+  $('edit-waxis').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).waxis = $('edit-waxis').value; typeChanged(); } };
+
+  // ---- the pixel nudge: arrows and a step, held to repeat ----
+  const nudgeStep = () => Number((document.querySelector('#nudge-steps .active') || {}).dataset?.nstep) || 5;
+  function nudge(dx, dy) {
+    if (!sel || !editing) return;
+    const it = itemOf(sel);
+    const step = nudgeStep();
+    const x0 = typeof it.x === 'number' ? it.x : 0.5;
+    const y0 = typeof it.y === 'number' ? it.y : 0.5;
+    it.x = clamp(x0 + dx * step / Math.max(1, innerWidth));
+    it.y = clamp(y0 + dy * step / Math.max(1, innerHeight));
+    place(unitEl(sel), it);
+    redraw();
+    save();
+  }
+  let holdTimer = 0, holdRepeat = 0;
+  const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdRepeat); holdTimer = holdRepeat = 0; };
+  for (const b of document.querySelectorAll('#nudge-pad [data-nmove]')) {
+    const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[b.dataset.nmove];
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+      b.classList.add('down');
+      nudge(dx, dy);
+      holdTimer = setTimeout(() => { holdRepeat = setInterval(() => nudge(dx, dy), 70); }, 380);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      b.addEventListener(ev, () => { b.classList.remove('down'); stopHold(); });
+    }
+  }
+  $('nudge-steps').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-nstep]');
+    if (!b) return;
+    for (const c of document.querySelectorAll('#nudge-steps [data-nstep]')) c.classList.toggle('active', c === b);
+  });
+
   $('edit-add').onclick = () => { $('type-panel').hidden = false; typeList(); };
 
   // The eight types of control the + adds: each is a custom control with its own look and input.
@@ -1599,39 +1706,112 @@
   // A preview dot for a group of controls (a stick, the d-pad, A B X Y) shows unless every control in
   // it is hidden (a game that hides the arrow keys hides the d-pad).
   const CLUSTER = { ls: ['lsUp', 'lsLeft', 'lsDown', 'lsRight'], dpad: ['up', 'down', 'left', 'right'], abxy: ['a', 'b', 'x', 'y'] };
+  // Every control a layout can name: the buttons on the pad and the four keys of each stick, cross
+  // and A B X Y group.
+  const ALL_IDS = [...Object.keys(UNITS), ...Object.values(CLUSTER).flat()];
   const hiddenItem = (it) => it && it.hide === true;
   // Placed: a control shows only once it was explicitly put somewhere (edited, or made by a
   // template). A blank profile has nothing, so nothing shows until the person places it.
   const placed = (it) => !!it && (typeof it.x === 'number' || typeof it.y === 'number' || typeof it.s === 'number' || it.label != null);
+  // Shown: placed by the person, or marked as shown by the template the profile came from
+  // ({ hide: false }); a blank profile marks every control hidden, so nothing shows there.
+  const shown = (it) => !!it && it.hide !== true && (placed(it) || it.hide === false);
   function shownUnit(items, id) {
-    if (hiddenItem(items[id]) || !placed(items[id])) return false;
+    if (!shown(items[id])) return false;
     const group = CLUSTER[id];
-    return group ? group.some((g) => !hiddenItem(items[g]) && placed(items[g])) : true;
+    return group ? group.some((g) => shown(items[g])) : true;
   }
 
-  function dot(x, y, label, big, own) {
+  // The profile's tone: the colour its keys take in the tile's picture (six, as the templates have).
+  const TONES = ['#0a84ff', '#30d158', '#ff9f0a', '#bf5af2', '#ff375f', '#64d2ff'];
+
+  // One piece of the picture: a shape at its place on the pad, in the preview's frame.
+  function shape(box, cls, x, y, text) {
     const el = document.createElement('span');
-    el.className = 'lb-dot' + (big ? ' big' : '') + (own ? ' own' : '');
-    el.style.left = `${Math.max(3, Math.min(97, x * 100))}%`;
-    el.style.top = `${Math.max(6, Math.min(94, y * 100))}%`;
-    el.textContent = label;
+    el.className = 'pb' + (cls ? ' ' + cls : '');
+    el.style.left = `${Math.max(4, Math.min(96, x * 100))}%`;
+    el.style.top = `${Math.max(8, Math.min(92, y * 100))}%`;
+    if (text) el.textContent = text;
+    box.append(el);
     return el;
   }
+  const ACROSS = ['#30d158', '#ff453a', '#0a84ff', '#ffd60a']; // A, B, X, Y
+  function abxyShapes(box, el) {
+    const spots = [['A', 50, 84], ['B', 84, 50], ['X', 16, 50], ['Y', 50, 16]];
+    spots.forEach(([txt, left, top], i) => {
+      const c = document.createElement('i');
+      c.textContent = txt;
+      c.style.left = left + '%';
+      c.style.top = top + '%';
+      c.style.transform = 'translate(-50%, -50%)';
+      c.style.background = ACROSS[i];
+      el.append(c);
+    });
+  }
 
+  // A real picture of the pad, not a dot: the shape of each control, its colour, and its size when the
+  // person changed it. The person's own controls show their picture too, by their kind.
   function preview(p) {
+    fixTemplateLayout(p);
     const box = document.createElement('div');
     box.className = 'lb-prev';
+    box.style.setProperty('--tone', TONES[Number(p.tone) || 0] || TONES[0]);
     const items = (p.layout && p.layout.items) || {};
-    for (const id of Object.keys(POS)) {
+    const scale = (it) => Math.max(0.7, Math.min(1.5, Number(it.s) || 1));
+    const unit = (id, cls, text) => {
       const it = items[id] || {};
+      const el = shape(box, cls, typeof it.x === 'number' ? it.x : POS[id].x, typeof it.y === 'number' ? it.y : POS[id].y, text);
+      const f = scale(it);
+      if (f !== 1) el.style.transform = `translate(-50%, -50%) scale(${f.toFixed(2)})`;
+      return el;
+    };
+    for (const id of Object.keys(POS)) {
       if (!shownUnit(items, id)) continue;
-      box.append(dot(typeof it.x === 'number' ? it.x : POS[id].x, typeof it.y === 'number' ? it.y : POS[id].y, UNIT_TXT[id] || '', /^(ls|rs|dpad|abxy)$/.test(id)));
+      if (id === 'ls' || id === 'rs') unit(id, 'stick').append(document.createElement('i'));
+      else if (id === 'dpad') { const el = unit('dpad', 'dpad'); el.append(document.createElement('b'), document.createElement('u')); }
+      else if (id === 'abxy') abxyShapes(box, unit('abxy', 'abxy'));
+      else unit(id, 'key', UNIT_TXT[id] || '');
     }
     for (const c of (p.layout && p.layout.custom) || []) {
       if (c.hide) continue;
-      box.append(dot(typeof c.x === 'number' ? c.x : 0.5, typeof c.y === 'number' ? c.y : 0.55, (c.label || '').slice(0, 2), false, true));
+      const x = typeof c.x === 'number' ? c.x : 0.5, y = typeof c.y === 'number' ? c.y : 0.55;
+      const text = (c.label || '').slice(0, 3);
+      let el = null;
+      if (c.type === 'joystick' || c.type === 'steering') {
+        el = shape(box, 'stick', x, y);
+        el.append(document.createElement('i'));
+      } else if (c.type === 'dpad') {
+        el = shape(box, 'dpad', x, y);
+        el.append(document.createElement('b'), document.createElement('u'));
+      } else if (c.type === 'abxy') {
+        el = shape(box, 'abxy', x, y);
+        abxyShapes(box, el);
+      } else if (c.type === 'trackpad') {
+        el = shape(box, 'touch', x, y);
+      } else if (c.type === 'wheel' || c.type === 'pedals') {
+        el = shape(box, 'bar', x, y, c.type === 'pedals' ? text : '');
+      } else {
+        el = shape(box, 'own', x, y, text);
+      }
+      const f = Math.max(0.7, Math.min(1.5, Number(c.s) || 1));
+      if (el && f !== 1) el.style.transform = `translate(-50%, -50%) scale(${f.toFixed(2)})`;
     }
     return box;
+  }
+
+  // The library's own state: what the person typed, which gamepads (all, made here, from a template),
+  // and which mode. A mode is a group: it never changes how a gamepad sends its controls.
+  let libQuery = '';
+  let libFilter = 'all'; // all | mine | models
+  let libMode = ''; // '' | kb | xinput | zqsd
+  const libModeOf = (p) => (p.mode === 'xinput' || p.mode === 'zqsd' ? p.mode : 'kb');
+  const libIsModel = (p) => !!(p.tpl || p.builtin);
+  function libMatch(p) {
+    if (libFilter === 'mine' && libIsModel(p)) return false;
+    if (libFilter === 'models' && !libIsModel(p)) return false;
+    if (libMode && libModeOf(p) !== libMode) return false;
+    const q = libQuery.trim().toLowerCase();
+    return !q || String(p.name || '').toLowerCase().includes(q);
   }
 
   function libRender() {
@@ -1642,8 +1822,18 @@
     box.className = libView;
     $('lib-grid').classList.toggle('on', libView === 'grid');
     $('lib-listview').classList.toggle('on', libView === 'list');
-    for (const p of l.profiles) box.append(libTile(p, l.current));
+    const list = l.profiles.filter(libMatch);
+    for (const p of list) box.append(libTile(p, l.current));
+    if (!list.length) {
+      const p = document.createElement('p');
+      p.className = 'lb-empty';
+      p.textContent = t('No gamepad matches. Clear the search, or pick another filter.');
+      box.append(p);
+    }
     box.append(libNew());
+    for (const b of document.querySelectorAll('#lib-chips .chip')) b.classList.toggle('on', b.dataset.filter === libFilter);
+    for (const b of document.querySelectorAll('#lib-modes .mode')) b.classList.toggle('on', b.dataset.mode === libMode);
+    $('lib-q-clear').hidden = !libQuery;
   }
 
   function libTile(p, current) {
@@ -1709,7 +1899,10 @@
     if (!p) return;
     const rows = [
       row(t('Play'), 'primary', () => { sheetClose(); play(id); }),
+      // Edit opens the layout here, without going through Play and its Edit button first.
       row(t('Edit'), '', () => { sheetClose(); editProfile(id); }),
+      row(t('Test bench'), '', () => { sheetClose(); bench(id); }),
+      row(t('Mode'), '', () => modeSheet(p)),
       row(t('Rename'), '', () => nameSheet(p)),
       row(t('Duplicate'), '', () => duplicate(p)),
       row(t('Reset'), '', () => reset(p)),
@@ -1789,16 +1982,34 @@
 
   function applyTemplate(p, tpl) {
     p.pad = clone(tpl.pad || {});
+    const hide = new Set(tpl.hide || []);
     const items = {};
-    for (const id of tpl.hide || []) items[id] = { hide: true };
+    // Every control the template shows is marked shown: without the mark it stayed hidden and the
+    // pad and its tile were empty.
+    for (const id of ALL_IDS) items[id] = { hide: false };
+    for (const id of hide) items[id] = { hide: true };
+    for (const [g, keys] of Object.entries(CLUSTER)) if (keys.every((k) => hide.has(k))) items[g] = { hide: true };
     p.layout = { items, custom: clone(tpl.custom || []) };
     p.tone = tpl.tone;
+    p.mode = tpl.mode || 'kb';
     p.tpl = tpl.id;
+  }
+
+  // A profile made from a template before this fix has no mark for the controls it shows, so its
+  // pad and its tile were empty. Put the marks in, once, from its template.
+  function fixTemplateLayout(p) {
+    if (!p || !p.tpl || !p.layout || !p.layout.items) return;
+    const tpl = TEMPLATES.find((x) => x.id === p.tpl);
+    if (!tpl) return;
+    const items = p.layout.items;
+    for (const id of ALL_IDS) if (!(id in items)) items[id] = { hide: false };
+    const hide = new Set(tpl.hide || []);
+    for (const [g, keys] of Object.entries(CLUSTER)) if (keys.every((k) => hide.has(k))) items[g] = { hide: true };
   }
 
   function create(tpl) {
     const l = libLoad();
-    const p = { id: newId(), name: tpl ? tpl.name : t('Gamepad'), tone: tpl ? tpl.tone : 0, updated: Date.now(), pad: {}, layout: { items: {}, custom: [] } };
+    const p = { id: newId(), name: tpl ? tpl.name : t('Gamepad'), tone: tpl ? tpl.tone : 0, mode: tpl ? (tpl.mode || 'kb') : 'kb', updated: Date.now(), pad: {}, layout: { items: {}, custom: [] } };
     // Blank: nothing on screen, so every control is hidden until the person places it themselves.
     if (!tpl) for (const id of Object.keys(UNITS)) p.layout.items[id] = { hide: true };
     if (tpl) applyTemplate(p, tpl);
@@ -1809,6 +2020,22 @@
     if (pageMode === 'gamepad') { pageMode = 'library'; editEnd(); render(); }
     libRender();
     if (typeof TD.setProfile === 'function') { try { TD.setProfile(p.id); } catch (_) { /* older app */ } }
+  }
+
+  // A mode is a group the library shows: it says what a gamepad is for, so the person finds it again.
+  function modeSheet(p) {
+    const pick = (m, label) => row(label, libModeOf(p) === m ? 'primary' : '', () => {
+      p.mode = m;
+      p.updated = Date.now();
+      libSave();
+      sheetClose();
+      libRender();
+    });
+    sheet(t('Mode'), t('How this gamepad is grouped in the library. It does not change its keys.'), [
+      pick('kb', t('Keyboard & mouse')),
+      pick('xinput', t('Xbox gamepad')),
+      pick('zqsd', t('ZQSD')),
+    ]);
   }
 
   function duplicate(p) {
@@ -1858,6 +2085,7 @@
     const l = libLoad();
     const p = l.profiles.find((x) => x.id === id);
     if (!p) return;
+    fixTemplateLayout(p);
     l.current = id;
     sheetClose();
     pageMode = 'gamepad';
@@ -1908,6 +2136,18 @@
     ]);
   };
   $('lib-import').onclick = () => importSheet();
+  // The search, the filters and the modes: they only choose what the tiles show.
+  $('lib-q').addEventListener('input', (e) => { libQuery = e.target.value || ''; libRender(); });
+  $('lib-q-clear').onclick = () => { libQuery = ''; $('lib-q').value = ''; $('lib-q').focus(); libRender(); };
+  for (const b of document.querySelectorAll('#lib-chips .chip')) {
+    b.addEventListener('click', () => { libFilter = b.dataset.filter || 'all'; libRender(); });
+  }
+  for (const b of document.querySelectorAll('#lib-modes .mode')) {
+    b.addEventListener('click', () => {
+      libMode = libMode === b.dataset.mode ? '' : (b.dataset.mode || '');
+      libRender();
+    });
+  }
 
   function editStart() {
     releaseAll();
@@ -1958,12 +2198,37 @@
   $('edit-import').onclick = () => { setMenu(false); importSheet(); };
   // Testing from the editor: the profile live (its real feedback); Done is back in the editor, with
   // the same layout (it is saved as it changes).
-  $('edit-test').onclick = () => { editEnd(); $('test-bar').hidden = false; };
-  $('test-stop').onclick = () => { $('test-bar').hidden = true; editStart(); };
+  $('edit-test').onclick = () => { benchFrom = null; editEnd(); $('test-read').textContent = ''; $('test-bar').hidden = false; };
+  // Done: back in the editor it was started from, or back in the library for a tile's test bench.
+  $('test-stop').onclick = () => {
+    $('test-bar').hidden = true;
+    $('test-read').textContent = '';
+    if (benchFrom === 'library') { benchFrom = null; toLibrary(); return; }
+    editStart();
+  };
+  // A tile's test bench: the gamepad live, from the list, without the editor's tools.
+  function bench(id) {
+    benchFrom = modeNow() === 'library' ? 'library' : null;
+    play(id);
+    $('test-read').textContent = '';
+    $('test-bar').hidden = false;
+    render();
+  }
+  let benchFrom = null; // 'library' when a bench was opened from a tile
 
   // While editing, a touch on a control moves it (or, without moving, selects it) and presses nothing:
   // caught on its way down to the control, before the control's own handlers.
   const game = $('game');
+  // The bench's read-out: the name of the control the person touches (the pad itself lights it).
+  game.addEventListener('pointerdown', (e) => {
+    if ($('test-bar').hidden) return;
+    const el = e.target.closest('[data-unit]');
+    if (!el) { $('test-read').textContent = ''; return; }
+    const id = el.dataset.unit;
+    const it = itemOf(id) || {};
+    const own = (layout.custom || []).find((c) => c.id === id);
+    $('test-read').textContent = it.label || UNIT_TXT[id] || (own && own.type) || '';
+  }, true);
   let drag = null; // {id, el, pid, sx, sy, cx, cy, moved}
   game.addEventListener('pointerdown', (e) => {
     if (!editing || e.target.closest('#handles')) return;
