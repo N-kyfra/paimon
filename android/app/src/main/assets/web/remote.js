@@ -850,6 +850,12 @@
   // x and y the control's middle as a share of the screen (kept by Remote.kt, TD.setLayout). ----
   const UNITS = { lt: 'LT', lb: 'LB', rb: 'RB', rt: 'RT', back: t('gamepad|Back'), start: t('gamepad|Start'), ls: t('Left stick'), rs: t('Right stick'), dpad: t('D-pad'), abxy: 'A B X Y', l3: 'L3', r3: 'R3' };
   const KEYED = ['lt', 'lb', 'rb', 'rt', 'back', 'start', 'l3', 'r3']; // one button, one key
+  // The eight types of control the + adds: each is a custom control with its own look and input.
+  const TYPES = [
+    ['button', t('Button')], ['joystick', t('Joystick')], ['dpad', t('D-pad')], ['abxy', 'A B X Y'],
+    ['trackpad', t('Trackpad')], ['wheel', t('Scroll')], ['steering', t('Steering wheel')], ['pedals', t('Pedals')],
+  ];
+  const typeName = (kind) => (TYPES.find((x) => x[0] === kind) || [null, t('Button')])[1]; // its title when it has no label
   // A key's name as the app lists it (KeyA -> A), for what a button shows.
   const keyLabel = (code) => { const k = (opts.keys || []).find((x) => x[0] === code); return k ? k[1] : code; };
   let layout = { items: {}, custom: [] };
@@ -1031,8 +1037,10 @@
       place(unitEl(id), layout.items[id]);
     }
     for (const c of custom) makeCustom(c);
+    surfaceApply(); // the whole screen is the touchpad when the profile says so
   }
   const save = () => { try { TD.setLayout(JSON.stringify(layout)); } catch (_) { /* older app */ } };
+  function surfaceApply() { document.body.classList.toggle('surface', layout.surface === true); }
 
   // ---- what a control sends (the edit bar): Keyboard, Gamepad, Media or Mouse; then its key ----
   const TARGETS = () => [['key', t('Keyboard')], ['pad', t('Gamepad')], ['media', t('Media')], ['mouse', t('Mouse')]];
@@ -1206,6 +1214,33 @@
       setBarPos(room[0], room[1]);
     }
     // Not saved: the spot the person chose stays theirs; this is only a step aside.
+    placeNudge();
+  }
+  // The nudge pad: its own small card beside the chosen control, on the side with room — never over
+  // the control, and off the settings box when there is room for that too.
+  function placeNudge() {
+    const p = $('nudge');
+    if (!sel || p.hidden) return;
+    const el = unitEl(sel);
+    if (!el) return;
+    const w = p.offsetWidth, h = p.offsetHeight;
+    if (!w || !h) return;
+    const r = el.getBoundingClientRect();
+    const bar = $('edit-bar');
+    const br = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
+    const gap = 10, edge = 6;
+    const fits = (x, y) => x >= edge && y >= BAR_TOP_MIN && x + w <= innerWidth - edge && y + h <= innerHeight - edge;
+    const onBox = (x, y) => !!(br && x < br.right - 2 && x + w > br.left + 2 && y < br.bottom - 2 && y + h > br.top + 2);
+    const spots = [
+      [r.right + gap, r.top],
+      [r.left - w - gap, r.top],
+      [r.left, r.bottom + gap],
+      [r.left, r.top - h - gap],
+    ];
+    const spot = spots.find(([x, y]) => fits(x, y) && !onBox(x, y)) || spots.find(([x, y]) => fits(x, y))
+      || [Math.min(Math.max(edge, r.right + gap), innerWidth - w - edge), Math.min(Math.max(BAR_TOP_MIN, r.top), innerHeight - h - edge)];
+    p.style.left = Math.round(spot[0]) + 'px';
+    p.style.top = Math.round(spot[1]) + 'px';
   }
   const barHead = $('edit-bar-head');
   let barDrag = null; // {pid, dx, dy, moved}
@@ -1228,6 +1263,7 @@
     barDrag = null;
     barHead.classList.remove('dragging');
     if (moved) { barMovedAt = performance.now(); ebSave(); }
+    placeNudge();
   };
   barHead.addEventListener('pointerup', barEnd);
   barHead.addEventListener('pointercancel', barEnd);
@@ -1252,7 +1288,7 @@
     if (vkOpen) { $('edit-vk').value = ''; setTimeout(() => $('edit-vk').focus(), 30); }
   };
   $('edit-kb-btn').onclick = () => { if (!sel) return; $('kb-panel').hidden = false; kbFill(); };
-  window.addEventListener('resize', () => { if ($('edit-bar').hidden) return; ebSave(); avoidSelected(); });
+  window.addEventListener('resize', () => { placeNudge(); if ($('edit-bar').hidden) return; ebSave(); avoidSelected(); });
 
   // The bar under a selected control: its size, key, label, Hide (or Show), Delete (one of yours).
   function select(id) {
@@ -1265,7 +1301,7 @@
     el.classList.add('sel');
     const it = itemOf(id);
     const custom = isCustom(id);
-    $('edit-name').textContent = custom ? (it.label || t('Button')) : UNITS[id];
+    $('edit-name').textContent = custom ? (it.label || typeName(it.type || 'button')) : UNITS[id];
     const keyed = custom || KEYED.includes(id);
     const isKey = custom && (it.target || 'key') === 'key';
     $('edit-key-row').hidden = !keyed;
@@ -1309,6 +1345,7 @@
     redraw();
     if (!barRestored) restoreBar();
     avoidSelected();
+    placeNudge();
   }
 
   $('edit-key').onchange = () => {
@@ -1391,7 +1428,7 @@
     const it = itemOf(sel);
     it.label = $('edit-label').value.slice(0, 12);
     place(unitEl(sel), it);
-    if (isCustom(sel)) $('edit-name').textContent = it.label || t('Button');
+    if (isCustom(sel)) $('edit-name').textContent = it.label || typeName(it.type || 'button');
   };
   $('edit-label').onchange = save;
   // Deleting any control, undoable right after (from a template too).
@@ -1455,6 +1492,7 @@
     place(unitEl(sel), it);
     redraw();
     save();
+    placeNudge(); // the pad follows the control it moves
   }
   let holdTimer = 0, holdRepeat = 0;
   const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdRepeat); holdTimer = holdRepeat = 0; };
@@ -1479,11 +1517,6 @@
 
   $('edit-add').onclick = () => { $('type-panel').hidden = false; typeList(); };
 
-  // The eight types of control the + adds: each is a custom control with its own look and input.
-  const TYPES = [
-    ['button', t('Button')], ['joystick', t('Joystick')], ['dpad', t('D-pad')], ['abxy', 'A B X Y'],
-    ['trackpad', t('Trackpad')], ['wheel', t('Scroll')], ['steering', t('Steering wheel')], ['pedals', t('Pedals')],
-  ];
   function typeList() {
     const box = $('type-list');
     box.textContent = '';
@@ -1564,9 +1597,9 @@
     }
   }
   $('edit-presets').onclick = () => presetShow($('preset-panel').hidden);
-  // The whole screen as a key surface (per profile): a touch anywhere off the controls presses A.
+  // The whole screen as a touchpad (per profile): a touch anywhere off the controls moves the mouse.
   const surfaceLabel = () => { $('edit-surface').classList.toggle('on', layout.surface === true); };
-  $('edit-surface').onclick = () => { layout.surface = !layout.surface; surfaceLabel(); save(); };
+  $('edit-surface').onclick = () => { layout.surface = !layout.surface; surfaceApply(); surfaceLabel(); save(); };
   $('preset-name').placeholder = t('Game name');
   $('preset-close').onclick = () => presetShow(false);
   $('preset-save').onclick = () => {
@@ -2253,6 +2286,7 @@
     it.y = clamp((drag.cy + dy) / window.innerHeight);
     place(drag.el, it);
     redraw();
+    placeNudge(); // the pad follows the control being dragged
   }, true);
   const dragEnd = (e) => {
     if (!editing || !drag || e.pointerId !== drag.pid) return;
@@ -2260,26 +2294,10 @@
     const d = drag;
     drag = null;
     if (d.moved) { save(); if (sel !== d.id) select(d.id); } else select(d.id);
+    placeNudge();
   };
   game.addEventListener('pointerup', dragEnd, true);
   game.addEventListener('pointercancel', dragEnd, true);
-
-  // Whole screen (a profile option): a touch anywhere off the controls presses A, so no part of the
-  // screen is dead. No touchpad is added: the Trackpad control type is there for those who want one.
-  let surfaceHeld = false, surfacePad = false;
-  game.addEventListener('pointerdown', (e) => {
-    if (editing || layout.surface !== true || surfaceHeld || e.target.closest('[data-unit]')) return;
-    surfaceHeld = true;
-    surfacePad = asPad();
-    if (surfacePad) padButton('a', true); else press(padKey('a'), true);
-  });
-  const surfaceUp = () => {
-    if (!surfaceHeld) return;
-    surfaceHeld = false;
-    if (surfacePad) padButton('a', false); else press(padKey('a'), false);
-  };
-  game.addEventListener('pointerup', surfaceUp);
-  game.addEventListener('pointercancel', surfaceUp);
 
   // ---- the phone's motion: how far it turned, as the pointer's move ----
   // tdMotion(ax, ay, az, ux, uy, uz): radians turned about the device's x, y and z since the last call,
