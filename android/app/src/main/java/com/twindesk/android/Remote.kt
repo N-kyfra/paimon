@@ -17,6 +17,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.ViewCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -387,6 +388,11 @@ class RemoteActivity : ComponentActivity() {
             setContentView(frame)
         } else {
             val root = android.widget.FrameLayout(this)
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, ins ->
+                val b = ins.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+                WindowInsetsCompat.CONSUMED
+            }
             root.addView(h.view, android.widget.FrameLayout.LayoutParams(-1, -1))
             // Zero-sized on purpose: the dialog is a window of its own, and the page keeps every touch.
             root.addView(androidx.compose.ui.platform.ComposeView(this).apply {

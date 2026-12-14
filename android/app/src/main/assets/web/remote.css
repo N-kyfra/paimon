@@ -102,14 +102,16 @@ body.editing #game [data-unit].sel { outline: 2px solid var(--accent); }
 /* Hidden stays hidden, in Edit too: a Blank profile is really empty (no Show/Hide any more). */
 #game [data-unit].off { display: none !important; }
 body.editing #top, body.editing #note, body.editing #pad-note { display: none !important; }
-/* The top bar sits at the top right corner, as small as its buttons allow. */
-#edit-top { position: fixed; top: 0; right: 8px; left: auto; transform: none; z-index: 10; display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--card); border-radius: 0 0 14px 14px; white-space: nowrap; }
-#edit-top span { color: var(--muted); font-size: 12.5px; margin-right: 4px; }
-#edit-top button { position: relative; height: 36px; padding: 0 12px; font-size: 13.5px; touch-action: manipulation; }
-/* A 48 dp touch area round the two small square buttons, without making them big. */
-#edit-back::after, #edit-menu-btn::after { content: ''; position: absolute; inset: -7px -4px; }
+/* The edit header: full width, single row, safe-area top padding so status bar never covers content. */
+#edit-top { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: calc(40px + var(--st)); padding: var(--st) 12px 0 12px; background: var(--card); box-sizing: border-box; white-space: nowrap; }
+#edit-top #edit-back { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; touch-action: manipulation; }
+#edit-top #edit-profile { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#edit-top #edit-menu-btn, #edit-top #edit-done { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; touch-action: manipulation; }
+#edit-top .ic { width: 20px; height: 20px; }
 #edit-top #edit-menu-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); }
-#edit-done { background: var(--accent); border-color: var(--accent); }
+#edit-top #edit-done { background: var(--accent); border-color: var(--accent); }
+/* A 48 dp touch area round the small square buttons, without making them big. */
+#edit-back::after, #edit-menu-btn::after, #edit-done::after { content: ''; position: absolute; inset: -7px -4px; }
 #edit-top[hidden], #edit-bar[hidden], #edit-bar [hidden] { display: none !important; }
 
 /* The settings box: a floating card, taken by its header, kept where it was put (by profile).
@@ -317,10 +319,12 @@ body.voice { touch-action: auto; }
 body:not(.library) .lib-only { display: none !important; }
 body.library #top, body.library #game, body.library #note, body.library #pad-note { display: none !important; }
 #lib-view { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(10px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl)); box-sizing: border-box; }
-#lib-top { flex: none; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-#lib-top b { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#lib-top button { flex: none; height: 36px; padding: 0 12px; font-size: 15px; touch-action: manipulation; }
+/* The library header: full width, single row, safe-area top padding. */
+#lib-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: calc(40px + var(--st)); padding: var(--st) 12px 0 12px; background: var(--card); margin-bottom: 10px; box-sizing: border-box; }
+#lib-top b { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lib-top button { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; touch-action: manipulation; }
 #lib-top button.on { background: var(--accent); border-color: var(--accent); }
+#lib-top .ic { width: 20px; height: 20px; }
 #lib-tiles { flex: 1; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; align-content: start; }
 #lib-tiles.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 #lib-tiles.list { display: flex; flex-direction: column; gap: 8px; }
@@ -388,7 +392,6 @@ body.library #top, body.library #game, body.library #note, body.library #pad-not
 #handles .hd.rot .ic, #handles #pen .ic { width: 18px; height: 18px; }
 #dpad .ic { width: 22px; height: 22px; }
 .lb-tile.lb-new .ic { width: 28px; height: 28px; }
-#lib-top .ic { width: 20px; height: 20px; }
 
 /* The pixel nudge: its own small card floating beside the chosen control, never over it. */
 #nudge { position: fixed; left: 0; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px;

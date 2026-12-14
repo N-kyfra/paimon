@@ -106,7 +106,7 @@
         <!-- The Remote page: this device as the computer's touchpad and keyboard, or gamepad. -->
         <activity
             android:name=".RemoteActivity"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/label_remote"
             android:theme="@style/Theme.TwinDesk"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"

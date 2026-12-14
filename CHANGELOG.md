@@ -9,6 +9,13 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.5
+
+### Fix
+- **Android: editor screens (Add / Edit manette) now full-screen immersive** — status bar swipe-down shows bars without covering the header. `WindowInsetsControllerCompat` + `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` propagated to WebView via `OnApplyWindowInsetsListener`.
+- **Android: editor header redesigned** — single row, safe-area top padding (`var(--st)`), back (←), truncated profile name, menu (⋮), done (✕); all SVG icons with accessible `aria-label` + `title`.
+- **Android: library header same treatment** — full width, safe-area padding, SVG-only buttons.
+
 ## 3.4.4
 
 ### New
