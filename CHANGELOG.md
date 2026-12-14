@@ -9,6 +9,30 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.6
+
+### Add
+- **Tailscale (Internet): use the phone away from the computer's network.** The computer now announces
+  every address it has, each with its family — **Tailscale** first (100.64.0.0/10: it answers from any
+  network, even on 4G), then the **local network** (192.168.x, 10.x, 172.16–31.x), then the **USB
+  cable** (127.0.0.1 through adb). Virtual adapters that no phone can reach are gone from the list
+  (VirtualBox, VMware, Hyper-V, WSL, docker, VPN tunnels, loopback): the fake `192.168.56.1` is no
+  longer announced. `shared/netaddrs.js`.
+- **Android › Connection: the computer's addresses, with a Test each.** One row per address with its
+  family, and a Test button that opens a TCP connection to the computer's port and says how long it
+  took (“Answers in 34 ms”) or that nothing answered within 4 s.
+- **Android › Connection: Tailscale mode.** When the local address just failed, the next attempt goes
+  through the computer's Tailscale address at once (before, only every other Connect did). If Tailscale
+  is not installed on the phone, a card says so with a **Get Tailscale** button (Play Store); nothing
+  else in the app is blocked.
+- **Android: a dial that keeps failing stops after three tries** and says why, with a **Retry** button,
+  instead of a page stuck on “Connecting…”.
+
+### Unchanged on purpose
+- Pairing stays exactly the same over Tailscale and on the local network: QR code or the 6-digit code,
+  valid 2 minutes, one pairing at a time, guests refused, the token stored hashed. A Tailscale address
+  gives no trust by itself: the session still checks the computer's pinned certificate and token.
+
 ## 3.4.5
 
 ### Fix

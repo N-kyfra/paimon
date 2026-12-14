@@ -611,6 +611,49 @@ private fun Secondary(label: String, color: Color = pal.text, onClick: () -> Uni
     else OutlinedButton(onClick = onClick, shape = RoundedCornerShape(8.dp),
         contentPadding = ROW_PAD, modifier = Modifier.height(36.dp)) { Text(label, color = color, fontSize = 14.sp, maxLines = 1) }
 
+// The computer's addresses (3.4.6), one row each with its family: Tailscale first (it answers from
+// any network, even on 4G), then the local network, then the USB cable. Test opens a TCP connection
+// to the computer's port and says how many milliseconds it took, or that nothing answered. No trust
+// comes from an address: the session still checks the computer's pinned certificate and token.
+@Composable
+private fun AddressesCard(host: Host, link: Link) {
+    val port = link.host?.takeIf { it.id == host.id }?.port ?: host.port
+    val addrs = remember(host.id, host.addrs, host.address) {
+        host.addrs.ifEmpty { NetAddrs.fallback(host.address, host.tail, emptyList()) }
+    }
+    if (addrs.isEmpty()) return
+    val results = remember(host.id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val answered = remember(host.id) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    val running = remember(host.id) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    MacCard(tr("Addresses")) {
+        addrs.forEachIndexed { i, a ->
+            val result = results[a.address]
+            MacRow(AddrKind.label(a.kind), a.address, i == 0) {
+                if (result != null) Text(
+                    result, fontSize = 12.5.sp, maxLines = 2, textAlign = TextAlign.End,
+                    color = if (answered[a.address] == true) pal.good else pal.bad,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                Secondary(if (running[a.address] == true) tr("Testing…") else tr("Test")) {
+                    if (running[a.address] == true) return@Secondary
+                    running[a.address] = true
+                    results.remove(a.address)
+                    Thread {
+                        val ms = AddrTest.probe(a.address, port)
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            running[a.address] = false
+                            answered[a.address] = ms != null
+                            results[a.address] = if (ms != null) tr("Answers in {ms} ms", "ms" to ms.toString())
+                            else tr("No answer in {s} s", "s" to (AddrTest.TIMEOUT_MS / 1000).toString())
+                        }
+                    }.apply { isDaemon = true }.start()
+                }
+            }
+        }
+        Note(tr("Tailscale answers from any network. The local address only works on the same one; the USB cable only while it is plugged in."))
+    }
+}
+
 @Composable
 private fun NotConnected(core: Core, v: Int) {
     @Suppress("UNUSED_EXPRESSION") v // redraw on every Core change (Compose skips unread parameters)
@@ -683,6 +726,12 @@ private fun OverviewPage(core: Core, v: Int, connection: Boolean) {
 
     // Android blocks TwinDesk from the network (#411): say so and how to allow it, wherever it shows.
     if (core.discovery.lanBlocked) LanBlockedNote()
+
+    // Its addresses with a Test each, and the Tailscale mode: the two things this version adds to
+    // the Connection page (3.4.6). Shown for the last computer this phone talked to as well, so it
+    // stays useful while nothing is connected.
+    if (connection) (host ?: core.hosts().firstOrNull())?.let { AddressesCard(it, link) }
+    if (connection) TailscaleCard(core, v, showSetup = false)
 
     if (connection) ConnectionDoctorCard(core, v)
 
@@ -2286,6 +2335,12 @@ private fun ColumnScope.HeroBody(core: Core, v: Int, me: String, host: Host?, li
         if (returning != null) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.Center) {
             Secondary(tr("Disconnect")) { core.disconnect() }
         }
+        // A dial that failed, or gave up: one clear way back instead of a page stuck on Connecting
+        // (3.4.6). The computer is the last one dialed, else the only paired one.
+        val again = host ?: core.hosts().firstOrNull()
+        if (again != null && link.state != "connecting" && link.pair == null) Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.Center,
+        ) { Secondary(tr("Retry")) { core.connect(again) } }
         // Wireless debugging not set up (or off): one line under Connected, with the way to fix it.
         // Reached anyway (adb's TCP mode, on a direct Wi-Fi link): nothing to fix.
         // Over Bluetooth: greyed out, it only works over Wi-Fi.

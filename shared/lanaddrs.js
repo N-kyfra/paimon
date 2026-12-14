@@ -32,7 +32,8 @@ function mine(ifaces = null) {
   const out = [];
   try {
     for (const [name, list] of Object.entries(ifaces || os.networkInterfaces())) {
-      if (VIRTUAL.test(name)) continue;
+      // A virtual adapter's name on Windows is plain ("Ethernet 2"): netaddrs asks the system.
+      if (VIRTUAL.test(name) || (!ifaces && require('./netaddrs.js').virtual(name))) continue;
       for (const n of list || []) {
         const v4 = n.family === 'IPv4' || n.family === 4;
         if (!n.internal && v4 && (isPrivate(n.address) || isLinkLocal(n.address)) && !out.includes(n.address)) out.push(n.address);

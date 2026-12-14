@@ -315,13 +315,15 @@ class Core private constructor(val ctx: Context) : Link.Events {
             }
             return
         }
-        // Not seen on this network: every other Connect through Tailscale, when both are on it (#161).
+        // Not seen on this network: through Tailscale, when both are on it (#161). At once when the
+        // local address just failed (3.4.6), else every other Connect.
         // The address is for this attempt only (a copy); discovery puts the network's back.
         if (seen == null && tailscale) {
+            val justFailed = System.currentTimeMillis() - (failedLocal[h.id] ?: 0L) < LOCAL_FAIL_MS
             tailTurn = !tailTurn
             val t = Tailnet.address(h)
-            if (tailTurn && t != null && t != h.address && Tailnet.onIt()) {
-                Log.i("TwinDesk", "${h.name} isn’t on this network: through Tailscale")
+            if ((justFailed || tailTurn) && t != null && t != h.address && Tailnet.onIt()) {
+                Log.i("TwinDesk", "${h.name} isn’t on this network: through Tailscale${if (justFailed) " (the local address failed)" else ""}")
                 link.connect(h.copy(address = t))
                 return
             }
@@ -345,6 +347,10 @@ class Core private constructor(val ctx: Context) : Link.Events {
     }
     @Volatile private var tailTurn = false
     @Volatile private var relayTurn = false
+    // When a network attempt at a computer failed on one of its local addresses: the next attempt
+    // goes through its Tailscale address at once (3.4.6).
+    private val failedLocal = HashMap<String, Long>()
+    private val LOCAL_FAIL_MS = 2 * 60_000L
 
     // A PC opened a pipe on its own (its Pair or Connect, an invite): a paired one connects through
     // it now, an unpaired one is shown as an invite (Pair asks it for a pipe again).
@@ -512,6 +518,9 @@ class Core private constructor(val ctx: Context) : Link.Events {
         Log.i("TwinDesk", "session with ${host.name}")
         rememberReturn(host, link.sessionMarker())
         resumeUntil = 0
+        resumeTries = 0
+        failedLocal.remove(host.id)
+        link.clearNote()
         Notify.cancelInvite(ctx)
         // One session: a phone's ends (Peer.started ends ours the other way).
         if (peer.connected) { Log.i("TwinDesk", "ending the phone session for ${host.name}"); peer.disconnect() }
@@ -571,10 +580,27 @@ class Core private constructor(val ctx: Context) : Link.Events {
         val accidental = code == null || code !in setOf("local", "paused", "reclaim", Proto.E.RELEASED, Proto.E.REPLACED, Proto.E.BAD_TOKEN, Proto.E.BUSY, Proto.E.ASLEEP)
         if (!accidental || link.state == "failed") { resumeHost = null; return } // not one to take up again later either (lateResume)
         if (inBackground()) { resumeLater = host; Log.i("TwinDesk", "dropped in the background: reconnecting when TwinDesk opens"); return }
+        // This one's local address didn't answer: the retry through Tailscale, if it has one (3.4.6).
+        if (!Tailnet.isTailnet(host.address) && host.tail.any { Tailnet.isTailnet(it) }) failedLocal[host.id] = System.currentTimeMillis()
+        // Three tries, then it stops and says so: no endless "Connecting…" on a network that can't
+        // reach the computer (3.4.6). Retry on the Connection page starts again.
+        if (++resumeTries > RESUME_TRIES) {
+            resumeHost = null
+            resumeUntil = 0
+            val tail = Tailnet.address(host)
+            link.say(
+                if (tail != null && !Tailnet.onIt()) tr("Can’t reach {name}. Turn on Tailscale on this phone, or join the same network as the computer.", "name" to host.name)
+                else tr("Can’t reach {name}. Check the network, then tap Retry.", "name" to host.name),
+            )
+            Log.i("TwinDesk", "gave up reaching ${host.name} after $RESUME_TRIES tries")
+            return
+        }
         if (resumeUntil == 0L) resumeUntil = System.currentTimeMillis() + Proto.PHONE_GRACE_MS
         resumeHost = host
         bg.schedule({ resume() }, 1500, TimeUnit.MILLISECONDS)
     }
+
+    @Volatile private var resumeTries = 0
 
     // This is only consent to return to one already-paired Mac, never permission to take over.
     // Synchronous removal makes Disconnect survive an immediate process death.
@@ -687,6 +713,7 @@ class Core private constructor(val ctx: Context) : Link.Events {
     }
 
     companion object {
+        private const val RESUME_TRIES = 3
         private const val LATE_RESUME_MS = 30_000L
         private const val PERF_HOLD_MS = 10 * 60_000L
         // Computers that take a paired phone back by itself after a long drop (hello rc:1,

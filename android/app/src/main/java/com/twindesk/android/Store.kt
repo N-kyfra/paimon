@@ -20,12 +20,17 @@ data class Host(
     var lastSeen: Long,
     var tail: List<String> = emptyList(), // its Tailscale addresses (Tailnet.kt)
     var relay: RelayInfo? = null, // its own relay, if it has one (Relay.kt)
+    // Every address it announced, with its family (NetAddrs.kt): Tailscale, local, USB. Empty for a
+    // computer that doesn't send them (3.4.5 and older): the Connection page then shows the ones
+    // this phone worked out (its Tailscale and LAN lists).
+    var addrs: List<NetAddr> = emptyList(),
 ) {
     fun json(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("os", os).put("address", address)
         .put("port", port).put("fp", fp).put("token", token).put("lastSeen", lastSeen)
         .apply { if (tail.isNotEmpty()) put("tail", JSONArray(tail)) }
         .apply { relay?.let { put("relay", it.json()) } }
+        .apply { if (addrs.isNotEmpty()) put("addrs", JSONArray().also { a -> addrs.forEach { a.put(it.json()) } }) }
 
     companion object {
         fun from(o: JSONObject) = Host(
@@ -33,6 +38,7 @@ data class Host(
             o.optInt("port", Proto.PORT), o.getString("fp"), o.getString("token"), o.optLong("lastSeen"),
             Tailnet.clean(o.optJSONArray("tail")),
             RelayInfo.from(o.optJSONObject("relay")),
+            NetAddrs.clean(o.optJSONArray("addrs")),
         )
     }
 }

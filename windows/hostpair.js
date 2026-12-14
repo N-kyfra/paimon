@@ -10,6 +10,7 @@ const { EventEmitter } = require('events');
 const P = require('../shared/protocol.js');
 const { PairFails } = require('../shared/pairfail.js');
 const { reclaimDecision } = require('../shared/reclaim.js');
+const netaddrs = require('../shared/netaddrs.js');
 const store = require('./store');
 
 const HEX = (n) => new RegExp(`^[0-9a-f]{${n}}$`);
@@ -17,10 +18,12 @@ const HEX = (n) => new RegExp(`^[0-9a-f]{${n}}$`);
 class Pairing extends EventEmitter {
   // identity: {id, name, fp}; busy() -> true while this PC is a guest of another computer;
   // yieldTo() ends that guest session when a phone takes the session over.
-  constructor(server, identity, { busy = () => false, yieldTo = () => {} } = {}) {
+  constructor(server, identity, { busy = () => false, yieldTo = () => {}, usb = () => false } = {}) {
     super();
     this.busy = busy;
     this.yieldTo = yieldTo;
+    // A phone on the USB cable now: its 127.0.0.1 (adb reverse) is one of this computer's addresses.
+    this.usbOnCable = usb;
     this.server = server;
     this.id = identity;
     this.paired = store.read('paired.json', []);
@@ -258,10 +261,17 @@ class Pairing extends EventEmitter {
     ctx.fx2Wanted = msg.fx2 === 1; // fast files v2 (shared/fx2.js)
     ctx.fxPlainWanted = msg.fxPlain === 1; // unencrypted file transfers allowed (shared/fastfile.js plainOffer)
     ctx.ilWanted = msg.il && typeof msg.il === 'object' ? msg.il : null; // the input lane (shared/inputlane.js)
+    // What the phone will list, in the order it gets it: Tailscale first, then the local network,
+    // then the USB cable. Logged so a wrong address is seen here first (3.4.6).
+    const welcomeAddrs = netaddrs.list({ usb: !!this.usbOnCable() }).map((r) => ({ a: r.address, k: r.kind }));
+    console.log('[pairing] addresses announced to ' + (e.name || 'the phone') + ': ' + welcomeAddrs.map((r) => r.k + ' ' + r.a).join(', '));
     this.server.authenticate(ctx, { deviceId: e.id, name: e.name, os: e.os || P.OS.WIN }, {
       t: P.T.WELCOME, v: P.PROTOCOL_VERSION, macId: this.id.id, macName: this.id.name, os: P.OS.WIN,
       tail: require('../shared/tailnet.js').mine(), // its Tailscale addresses, for reconnecting away from this network (#161)
       lan: require('../shared/lanaddrs.js').mine(), lanPort: this.server.port, // its LAN addresses: a phone on Bluetooth moves to the Wi-Fi without discovery (#287)
+      // Every address with its family, Tailscale first, then the local network, then the USB cable
+      // (shared/netaddrs.js): the phone lists them and can test each one.
+      addrs: welcomeAddrs,
       relay: require('../shared/relay.js').welcome() || null, // your own relay (shared/relay.js), for reconnecting away from this network; null: none
       rc: 1, // a paired Android may come back by itself (shared/reclaim.js)
     }, gate);

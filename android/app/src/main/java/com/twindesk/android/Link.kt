@@ -637,6 +637,9 @@ class Link(
         m.optString("macName").takeIf { it.isNotEmpty() }?.let { h.name = it.take(64) }
         if (m.has("tail")) h.tail = Tailnet.clean(m.optJSONArray("tail")) // its Tailscale addresses (Tailnet.kt)
         hostLan = Lan.clean(m.optJSONArray("lan")) // its LAN addresses (Lan.kt): an older computer sends none
+        // Every address it announced, with its family (NetAddrs.kt). An older computer sends no
+        // list: build one from what it did send, plus the address of this session.
+        h.addrs = NetAddrs.clean(m.optJSONArray("addrs")).ifEmpty { NetAddrs.fallback(h.address, h.tail, hostLan) }
         hostLanPort = m.optInt("lanPort", 0).takeIf { it in 1..65535 } ?: 0
         if (m.has("relay")) h.relay = RelayInfo.from(m.optJSONObject("relay")) // its own relay, or none now (Relay.kt)
         h.lastSeen = System.currentTimeMillis()
@@ -813,6 +816,11 @@ class Link(
         message = msg
         events.onChange()
     }
+
+    // A plain sentence for the Connection page (a dial that gave up, say).
+    internal fun say(msg: String) { message = msg; events.onChange() }
+    // Connected: the sentence a failed dial left is gone.
+    internal fun clearNote() { if (message.isNotEmpty()) { message = ""; events.onChange() } }
 }
 
 // The session's sockets without Nagle: input (a pen's 120–240 samples a second, pointer moves) goes

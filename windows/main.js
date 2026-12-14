@@ -29,6 +29,7 @@ let i18n = I18n.create('en');
 const t = (...args) => i18n.t(...args);
 const store = require('./store');
 const { Discovery, interfaces, isIPv4, ipToInt } = require('./discovery');
+const netaddrs = require('../shared/netaddrs.js'); // Tailscale, the local network, the cable — in that order
 const Link = require('./link');
 const Peer = require('./peer');
 const { Server } = require('./server');
@@ -586,7 +587,10 @@ async function startHost(guest) {
     if (taskAlerts) taskAlerts.attach(server); // the phones of this computer (Local API › task alerts)
     discovery.self.port = server.port;
     // A phone's hello takes the session: the computer we're a guest of is dropped (yieldTo).
-    const pairing = new HostPairing(server, { id: device.id, name: device.name, fp: id.fp }, { busy: () => guest.authed, yieldTo: () => guest.yieldSession() });
+    const pairing = new HostPairing(server, { id: device.id, name: device.name, fp: id.fp }, {
+      busy: () => guest.authed, yieldTo: () => guest.yieldSession(),
+      usb: () => !!(wired && wired.wired), // a phone on the cable: 127.0.0.1 is reachable for it
+    });
     proximityLock = installProximityLock({ server, pairing, settings, i18n, onChange: pushState,
       occupied: (ctx) => guest.authed || ['asking', 'joining', 'hotspot'].includes(net?.state) ||
         (ctx.transport === 'ble' && (bleOff || net?.linked)),
@@ -1587,11 +1591,20 @@ const qrKnows = (nonce) => !!qrPair && typeof nonce === 'string' && nonce === qr
 // The address the other computer can reach comes first (Overview shows only that one):
 // on the peer's network, then physical adapters, never a VPN / Hyper-V / WSL adapter if avoidable.
 function ownAddresses() {
+  // Tailscale first (it answers from any network), then this network, then the rest of the same
+  // network; virtual adapters (VirtualBox, VMware, Hyper-V, WSL, docker) never appear at all
+  // (shared/netaddrs.js).
   const peer = String(link.snapshot().link.address || '').replace(/^::ffff:/, '');
   const onPeerNet = (i) => isIPv4(peer) && ((ipToInt(i.address) ^ ipToInt(peer)) & ipToInt(i.netmask)) === 0;
-  const virt = /vEthernet|Hyper-V|WSL|VirtualBox|VMware|Loopback|tun|tap|TAP|VPN|WireGuard|Tailscale|ZeroTier|OpenVPN|Npcap|Bluetooth/i;
-  const rank = (i) => (onPeerNet(i) ? 0 : virt.test(i.name) ? 4 : /^Ethernet/i.test(i.name) ? 1 : /^Wi-?Fi/i.test(i.name) ? 2 : 3);
-  return interfaces().sort((a, b) => rank(a) - rank(b)).map((i) => i.address);
+  const order = netaddrs.addresses();
+  const rank = (a) => {
+    const i = interfaces().find((x) => x.address === a) || { name: '', address: a, netmask: '255.255.255.255' };
+    return (onPeerNet(i) ? 0 : /^Ethernet/i.test(i.name) ? 1 : /^Wi-?Fi/i.test(i.name) ? 2 : 3);
+  };
+  // netaddrs decides who is in the list; inside each family, the network the peer is on comes first.
+  const tail = order.filter((a) => netaddrs.isTailnet(a));
+  const lan = order.filter((a) => !netaddrs.isTailnet(a)).sort((a, b) => rank(a) - rank(b));
+  return [...tail, ...lan];
 }
 
 // KVM mode changed: Monitor 2 stops/starts sending input, and the UI updates.
