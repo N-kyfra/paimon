@@ -9,6 +9,22 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.7
+
+### Fix
+- **Android › Test bench: A, B, X and Y show their own name.** Touching one of the four face buttons
+  now writes “A”, “B”, “X” or “Y” in the read-out, not the group's “AB”. The D-pad arrows write Up,
+  Down, Left and Right. (Plane #60)
+- **Android › Profiles keep their mode (ZQSD / Xbox).** The mode is kept on the phone with the
+  profile, so it stays after playing or testing the gamepad and after restarting the app. (Plane #61)
+- **Android › A profile made from a template keeps the template's layout.** Each control copies its
+  default place from the app's layout (or the library preview's place): controls no longer fall back
+  to the old stylesheet places (right stick lower than the left, A B X Y against the right edge,
+  triggers at the top). Profiles already made from a template are fixed on opening. (Plane #62)
+- **Android: the gamepad and library pages also render on older WebViews** (Android 10 without a
+  WebView update): the full-screen boxes keep their edges, and the nudge step no longer uses
+  optional chaining.
+
 ## 3.4.6
 
 ### Add

@@ -49,7 +49,7 @@ class Remote(core: Core) : Feature(core) {
     val unsupported: Boolean get() = allowed == null && active && core.host?.os.let { it == "mac" || it == "linux" }
 
     // ---- the gamepad's profiles: one per game (the library, Remote › Gamepad) ----
-    // Kept here as one versioned value: {v: 1, current: "id", profiles: [{id, name, tone, tpl,
+    // Kept here as one versioned value: {v: 1, current: "id", profiles: [{id, name, tone, mode, tpl,
     // builtin, updated, pad: {control: key}, layout: {items, custom}}], deleted: [template ids]}.
     // The first read migrates the old single preset (remote.pad and remote.layout) into one profile,
     // after copying both keys as they were into a backup. The old keys are never changed or removed:
@@ -147,6 +147,7 @@ class Remote(core: Core) : Feature(core) {
             list.put(JSONObject().put("id", id)
                 .put("name", p.optString("name").trim().take(40).ifEmpty { "Gamepad" })
                 .put("tone", p.optInt("tone", 0).coerceIn(0, 5))
+                .put("mode", p.optString("mode").let { if (it == "xinput" || it == "zqsd") it else "kb" })
                 .put("tpl", p.optString("tpl").take(40))
                 .put("builtin", p.optBoolean("builtin"))
                 .put("updated", p.optLong("updated", System.currentTimeMillis()))

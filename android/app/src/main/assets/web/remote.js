@@ -1480,7 +1480,7 @@
   $('edit-waxis').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).waxis = $('edit-waxis').value; typeChanged(); } };
 
   // ---- the pixel nudge: arrows and a step, held to repeat ----
-  const nudgeStep = () => Number((document.querySelector('#nudge-steps .active') || {}).dataset?.nstep) || 5;
+  const nudgeStep = () => Number(((document.querySelector('#nudge-steps .active') || {}).dataset || {}).nstep) || 5;
   function nudge(dx, dy) {
     if (!sel || !editing) return;
     const it = itemOf(sel);
@@ -2013,15 +2013,27 @@
     sheet(t('New gamepad profile'), t('Start blank, or from a game template: its buttons and keys are a starting point, and every one stays yours to change.'), rows);
   }
 
+  // A template has no places of its own: each control takes the app's default place (the one in
+  // opts.layout) or the preview's place (POS), so the pad matches the model and the library tile.
+  function defaultPlace(id) {
+    const src = (opts.layout && opts.layout.items && opts.layout.items[id]) || {};
+    const pos = POS[id] || {};
+    const x = typeof src.x === 'number' ? src.x : pos.x;
+    const y = typeof src.y === 'number' ? src.y : pos.y;
+    const out = {};
+    if (typeof x === 'number' && typeof y === 'number') { out.x = x; out.y = y; }
+    for (const k of ['s', 'w', 'h', 'r']) if (typeof src[k] === 'number') out[k] = src[k];
+    return out;
+  }
   function applyTemplate(p, tpl) {
     p.pad = clone(tpl.pad || {});
     const hide = new Set(tpl.hide || []);
     const items = {};
-    // Every control the template shows is marked shown: without the mark it stayed hidden and the
-    // pad and its tile were empty.
-    for (const id of ALL_IDS) items[id] = { hide: false };
-    for (const id of hide) items[id] = { hide: true };
-    for (const [g, keys] of Object.entries(CLUSTER)) if (keys.every((k) => hide.has(k))) items[g] = { hide: true };
+    // Every control the template shows is marked shown and given its place: without them it stayed
+    // hidden, and without x and y the pad fell back to the stylesheet's old places.
+    for (const id of ALL_IDS) items[id] = { hide: false, ...(POS[id] ? defaultPlace(id) : {}) };
+    for (const id of hide) items[id] = { ...(items[id] || {}), hide: true };
+    for (const [g, keys] of Object.entries(CLUSTER)) if (keys.every((k) => hide.has(k))) items[g] = { ...(items[g] || {}), hide: true };
     p.layout = { items, custom: clone(tpl.custom || []) };
     p.tone = tpl.tone;
     p.mode = tpl.mode || 'kb';
@@ -2035,9 +2047,14 @@
     const tpl = TEMPLATES.find((x) => x.id === p.tpl);
     if (!tpl) return;
     const items = p.layout.items;
-    for (const id of ALL_IDS) if (!(id in items)) items[id] = { hide: false };
+    for (const id of ALL_IDS) {
+      if (!(id in items)) items[id] = { hide: false, ...(POS[id] ? defaultPlace(id) : {}) };
+      else if (POS[id] && items[id] && typeof items[id] === 'object' && typeof items[id].x !== 'number' && typeof items[id].y !== 'number') {
+        Object.assign(items[id], defaultPlace(id));
+      }
+    }
     const hide = new Set(tpl.hide || []);
-    for (const [g, keys] of Object.entries(CLUSTER)) if (keys.every((k) => hide.has(k))) items[g] = { hide: true };
+    for (const [g, keys] of Object.entries(CLUSTER)) if (keys.every((k) => hide.has(k))) items[g] = { ...(items[g] && typeof items[g] === 'object' ? items[g] : {}), ...(POS[g] ? defaultPlace(g) : {}), hide: true };
   }
 
   function create(tpl) {
@@ -2257,10 +2274,13 @@
     if ($('test-bar').hidden) return;
     const el = e.target.closest('[data-unit]');
     if (!el) { $('test-read').textContent = ''; return; }
-    const id = el.dataset.unit;
+    // A button inside a group (A, B, X, Y, the D-pad arrows): its own name, not the group's.
+    const sub = e.target.closest('button[data-id]');
+    const id = sub && sub !== el && el.contains(sub) ? sub.dataset.id : el.dataset.unit;
     const it = itemOf(id) || {};
     const own = (layout.custom || []).find((c) => c.id === id);
-    $('test-read').textContent = it.label || UNIT_TXT[id] || (own && own.type) || '';
+    const fallback = sub ? ((sub.getAttribute('aria-label') || sub.textContent || '').trim()) : '';
+    $('test-read').textContent = it.label || UNIT_TXT[id] || (own && own.type) || fallback || '';
   }, true);
   let drag = null; // {id, el, pid, sx, sy, cx, cy, moved}
   game.addEventListener('pointerdown', (e) => {
