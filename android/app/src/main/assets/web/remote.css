@@ -412,3 +412,25 @@ body.library #top, body.library #game, body.library #note, body.library #pad-not
 .ct-wheel.ax-v::before, .ct-wheel.ax-h::before { content: ''; position: absolute; inset: 18%; border-radius: 8px; border: 1px dashed var(--line); pointer-events: none; }
 .ct-wheel.ax-v::before { border-left: none; border-right: none; }
 .ct-wheel.ax-h::before { border-top: none; border-bottom: none; }
+
+/* ---- glow on press (Edit › Glow): per key, uniform or off; strength, radius, hold ---- */
+body.glow #game button, body.glow #game .custom { transition: box-shadow var(--glow-ms, 160ms) ease-out; }
+body.glow:not(.editing) #game .lit { box-shadow: 0 0 var(--glow-r, 16px) calc(var(--glow-r, 16px) * 0.25) rgba(var(--glow-c, 10, 132, 255), var(--glow-a, 0.88)); }
+
+/* The library's sheet also serves the gamepad editor (pencil, icon, vibration, glow, export):
+   in the gamepad it shows above the controls and the edit panels. */
+body.gamepad #lib-sheet { z-index: 12; }
+body.gamepad #lib-sheet:not([hidden]) { display: flex !important; }
+
+/* ---- the icon catalogue of a button (Edit › Icon) ---- */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; margin-bottom: 2px; }
+.icon-grid button { height: 48px; display: grid; place-items: center; padding: 0; touch-action: manipulation; }
+.icon-grid button.on { background: var(--accent); border-color: var(--accent); }
+.icon-grid .ic { width: 24px; height: 24px; }
+.g.custom .ico.sym { color: var(--text); }
+
+/* ---- settings sheet rows (Vibration, Glow): a label, a slider and its value ---- */
+.set-row { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; color: var(--text); }
+.set-row span { flex: 1; white-space: nowrap; }
+.set-row input[type=range] { flex: 1.4; min-width: 0; accent-color: var(--accent); touch-action: manipulation; }
+.set-row b { flex: none; min-width: 54px; text-align: right; color: var(--muted); font-weight: 600; font-size: 13px; }

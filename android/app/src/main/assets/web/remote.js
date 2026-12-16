@@ -23,9 +23,43 @@
   // Moves and wheel steps straight to the socket (WebHost's TD.move): no object or JSON per frame.
   const hot = typeof TD.move === 'function';
   const tick = () => { try { TD.tick(); } catch (_) { /* older app */ } };
-  // A light vibration on the gamepad's buttons (Edit turns it off): this device's choice.
+  // A light vibration on the gamepad's buttons (Edit › Vibration): this device's choice.
   const HAPTIC_KEY = 'gamepad.haptic';
+  const HAPTIC_CFG_KEY = 'gamepad.haptic.cfg';
   let haptic = (() => { try { return localStorage.getItem(HAPTIC_KEY) !== '0'; } catch (_) { return true; } })();
+  const hapticDefaults = { amp: 78, ms: 16, dbl: true, pad: false };
+  let hapticCfg = (() => {
+    try { const o = JSON.parse(localStorage.getItem(HAPTIC_CFG_KEY) || 'null'); return o && typeof o === 'object' ? { ...hapticDefaults, ...o } : { ...hapticDefaults }; }
+    catch (_) { return { ...hapticDefaults }; }
+  })();
+  const hapticSave = () => { try { localStorage.setItem(HAPTIC_CFG_KEY, JSON.stringify(hapticCfg)); } catch (_) { /* this session */ } };
+  // A press's vibration: the person's strength and duration, once or twice; the touchpad's own switch.
+  function buzz(padClick) {
+    if (!haptic) return;
+    if (padClick && !hapticCfg.pad) return;
+    const ms = Math.max(8, Math.min(40, Math.round(Number(hapticCfg.ms) || 16)));
+    const amp = Math.max(1, Math.min(255, Math.round((Math.max(0, Math.min(100, Number(hapticCfg.amp) || 0))) / 100 * 255)));
+    try {
+      if (typeof TD.buzz === 'function') { TD.buzz(ms, amp, !padClick && hapticCfg.dbl === true); return; }
+    } catch (_) { /* older app */ }
+    if (padClick) TD.haptic(); else tick();
+  }
+  const padTick = () => { if (modeNow() === 'gamepad') buzz(true); else tick(); };
+
+  // The glow when a control is pressed (Edit › Glow): per key, uniform or off; strength, radius, hold.
+  const GLOW_KEY = 'gamepad.glow';
+  const glowDefaults = { mode: 'key', amp: 88, radius: 16, hold: 160 };
+  let glowCfg = (() => {
+    try { const o = JSON.parse(localStorage.getItem(GLOW_KEY) || 'null'); return o && typeof o === 'object' ? { ...glowDefaults, ...o } : { ...glowDefaults }; }
+    catch (_) { return { ...glowDefaults }; }
+  })();
+  const glowSave = () => { try { localStorage.setItem(GLOW_KEY, JSON.stringify(glowCfg)); } catch (_) { /* this session */ } };
+  function litOn(el) { clearTimeout(el._litT); el.classList.add('lit'); }
+  function litOff(el) {
+    clearTimeout(el._litT);
+    const ms = Math.max(0, Math.min(400, Number(glowCfg.hold) || 0));
+    if (ms === 0) el.classList.remove('lit'); else el._litT = setTimeout(() => el.classList.remove('lit'), ms);
+  }
   const $ = (id) => document.getElementById(id);
   // An icon from the page's one set (24 × 24, 2 px stroke, currentColor), never a glyph character.
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -270,7 +304,7 @@
         if (!one || one.moved) return;
         one.right = true;
         tapKey('Mouse1');
-        TD.haptic();
+        if (modeNow() === 'gamepad') buzz(true); else TD.haptic();
       }, HOLD_MS);
     } else if (fingers.size === 2) {
       if (one) { clearTimeout(one.timer); one = null; }
@@ -317,13 +351,13 @@
     if (two) {
       if (fingers.size > 0) return;
       // A two-finger tap: a right click; three fingers: a middle click.
-      if (!two.moved && performance.now() - two.t0 < 350) { tapKey(two.n >= 3 ? 'Mouse2' : 'Mouse1'); tick(); }
+      if (!two.moved && performance.now() - two.t0 < 350) { tapKey(two.n >= 3 ? 'Mouse2' : 'Mouse1'); padTick(); }
       two = null;
       return;
     }
     if (!one || e.pointerId !== one.id) return;
     clearTimeout(one.timer);
-    if (opts.tap && !one.moved && !one.right && performance.now() - one.t0 < TAP_MS) { tapKey('Mouse0'); tick(); }
+    if (opts.tap && !one.moved && !one.right && performance.now() - one.t0 < TAP_MS) { tapKey('Mouse0'); padTick(); }
     one = null;
   }
   pad.addEventListener('pointerup', lift);
@@ -593,6 +627,7 @@
       if (!pressed) return;
       pressed = false;
       el.classList.remove('down');
+      litOff(el);
       send(false);
     };
     el.addEventListener('pointerdown', (e) => {
@@ -601,8 +636,9 @@
       if (pressed) return;
       pressed = true;
       el.classList.add('down');
+      litOn(el);
       send(true);
-      if (haptic) tick();
+      buzz(false);
     });
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
@@ -721,30 +757,80 @@
       });
     }
     if (type === 'trackpad') {
-      let pid = null, lx = 0, ly = 0, moved = false;
+      // One finger moves and taps (left click); held 600 ms: right click. Two fingers scroll
+      // (natural scrolling follows opts.flip, smoothing opts.smooth); a two-finger tap: right click.
+      const tpFingers = new Map();
+      let tpOne = null, tpTwo = null;
+      const TP_HOLD = 600, TP_TAP = 300;
+      const tpActive = () => el.classList.toggle('active', tpFingers.size > 0);
       el.addEventListener('pointerdown', (e) => {
-        if (pid != null) return;
         e.preventDefault();
-        pid = e.pointerId;
-        el.setPointerCapture(pid);
-        lx = e.clientX; ly = e.clientY; moved = false;
-        el.classList.add('active');
+        try { el.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+        tpFingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        tpActive();
+        if (tpFingers.size === 1) {
+          tpOne = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, t0: performance.now(), moved: false, right: false };
+          tpOne.timer = setTimeout(() => {
+            if (!tpOne || tpOne.moved || tpOne.right) return;
+            tpOne.right = true;
+            tapKey('Mouse1');
+            buzz(true);
+          }, TP_HOLD);
+        } else if (tpFingers.size === 2) {
+          if (tpOne) { clearTimeout(tpOne.timer); tpOne = null; }
+          const [a, b] = [...tpFingers.values()];
+          tpTwo = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t0: performance.now(), moved: false, n: 2 };
+        } else if (tpTwo) tpTwo.n = Math.max(tpTwo.n, tpFingers.size);
       });
       el.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== pid) return;
-        const dx = e.clientX - lx, dy = e.clientY - ly;
-        lx = e.clientX; ly = e.clientY;
-        if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
-        if (moved) move(dx * opts.speed, dy * opts.speed);
+        const f = tpFingers.get(e.pointerId);
+        if (!f) return;
+        f.x = e.clientX;
+        f.y = e.clientY;
+        if (tpTwo) {
+          if (tpFingers.size < 2) return;
+          const [a, b] = [...tpFingers.values()];
+          const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+          const dx = (tpTwo.x - cx) * 2, dy = (tpTwo.y - cy) * 2;
+          if (Math.abs(dx) + Math.abs(dy) >= 2) {
+            tpTwo.moved = true;
+            scroll(dx, dy);
+            tpTwo.x = cx;
+            tpTwo.y = cy;
+          }
+          return;
+        }
+        if (!tpOne || e.pointerId !== tpOne.id) return;
+        if (!tpOne.moved) {
+          if (Math.hypot(e.clientX - tpOne.sx, e.clientY - tpOne.sy) <= 8) return;
+          tpOne.moved = true;
+          clearTimeout(tpOne.timer);
+          tpOne.lx = tpOne.sx;
+          tpOne.ly = tpOne.sy;
+        }
+        const dx = e.clientX - tpOne.lx, dy = e.clientY - tpOne.ly;
+        tpOne.lx = e.clientX;
+        tpOne.ly = e.clientY;
+        const g = gain(Math.hypot(dx, dy));
+        move(dx * g, dy * g);
       });
-      const end = (e) => {
-        if (e.pointerId !== pid) return;
-        pid = null;
-        el.classList.remove('active');
-        if (!moved) { tapKey('Mouse0'); tick(); }
+      const tpEnd = (e) => {
+        if (!tpFingers.delete(e.pointerId)) return;
+        tpActive();
+        const up = e.type === 'pointerup';
+        if (tpTwo) {
+          if (tpFingers.size > 0) return;
+          if (up && !tpTwo.moved && performance.now() - tpTwo.t0 < 350) { tapKey(tpTwo.n >= 3 ? 'Mouse2' : 'Mouse1'); buzz(true); }
+          tpTwo = null;
+          return;
+        }
+        if (!tpOne || e.pointerId !== tpOne.id) return;
+        clearTimeout(tpOne.timer);
+        if (up && !tpOne.moved && !tpOne.right && performance.now() - tpOne.t0 < TP_TAP) { tapKey('Mouse0'); buzz(true); }
+        tpOne = null;
       };
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
+      el.addEventListener('pointerup', tpEnd);
+      el.addEventListener('pointercancel', tpEnd);
       return;
     }
     if (type === 'wheel') {
@@ -898,10 +984,18 @@
     el.style.background = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '';
     if (/^#[0-9a-f]{6}$/i.test(it.down || '')) el.style.setProperty('--press', it.down); else el.style.removeProperty('--press');
     const img = el.querySelector('img.ico');
+    const sym = el.querySelector('svg.ico.sym');
+    const symName = typeof it.icon === 'string' && it.icon.indexOf('sym:') === 0 ? it.icon.slice(4) : '';
     if (img) {
-      img.hidden = !it.icon;
-      if (it.icon) img.src = it.icon;
+      img.hidden = !it.icon || !!symName;
+      if (it.icon && !symName) img.src = it.icon;
       img.style.objectFit = it.fit === 'fill' ? 'fill' : 'contain';
+    }
+    if (sym) {
+      sym.hidden = !symName;
+      const use = sym.querySelector('use');
+      if (use && symName) use.setAttribute('href', '#i-c-' + symName);
+      sym.setAttribute('preserveAspectRatio', it.fit === 'fill' ? 'none' : 'xMidYMid meet');
     }
   }
 
@@ -986,10 +1080,10 @@
   function penName(it) {
     const input = document.createElement('input');
     input.className = 'lb-name';
-    input.maxLength = 12;
+    input.maxLength = 16;
     input.value = it.label || '';
     sheet(t('Name'), '', [input, row(t('Save'), 'primary', () => {
-      it.label = input.value.slice(0, 12);
+      it.label = input.value.slice(0, 16);
       place(unitEl(sel), it);
       save();
       sheetClose();
@@ -1010,11 +1104,17 @@
     el.dataset.unit = c.id;
     el.dataset.key = c.key || '';
     el.dataset.def = 'Btn';
-    if (type === 'button') { // its icon (an imported picture) under its title
+    if (type === 'button') { // its icon (an imported picture or a drawn one) under its title
       const img = document.createElement('img');
       img.className = 'ico';
       img.alt = '';
       el.append(img);
+      const sym = document.createElementNS(svgNS, 'svg');
+      sym.setAttribute('class', 'ic ico sym');
+      sym.setAttribute('aria-hidden', 'true');
+      sym.append(document.createElementNS(svgNS, 'use'));
+      sym.hidden = true;
+      el.append(sym);
       const lab = document.createElement('span');
       lab.className = 'lab';
       el.append(lab);
@@ -1038,6 +1138,7 @@
     }
     for (const c of custom) makeCustom(c);
     surfaceApply(); // the whole screen is the touchpad when the profile says so
+    glowApply();
   }
   const save = () => { try { TD.setLayout(JSON.stringify(layout)); } catch (_) { /* older app */ } };
   function surfaceApply() { document.body.classList.toggle('surface', layout.surface === true); }
@@ -1323,7 +1424,7 @@
     $('edit-del').hidden = false; // any control goes, a template's too
     $('edit-color-row').hidden = !custom;
     $('edit-icon').hidden = !custom;
-    $('edit-fit').hidden = !custom;
+    $('edit-fit').hidden = !custom || !it.icon;
     if (custom) {
       $('edit-color').value = /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#1c1c1e';
       $('edit-down').value = /^#[0-9a-f]{6}$/i.test(it.down || '') ? it.down : '#0a84ff';
@@ -1390,7 +1491,7 @@
   $('kb-close').onclick = () => { $('kb-panel').hidden = true; };
 
   // ---- a control's look: its colour, its pressed colour, its icon (fitted or stretched) ----
-  const refresh = () => { const it = itemOf(sel); place(unitEl(sel), it); save(); };
+  const refresh = () => { const it = itemOf(sel); place(unitEl(sel), it); $('edit-fit').hidden = !it.icon; save(); glowApply(); };
   $('edit-color').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).color = $('edit-color').value; refresh(); } };
   $('edit-down').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).down = $('edit-down').value; refresh(); } };
   $('edit-fit').onclick = () => {
@@ -1400,7 +1501,33 @@
     $('edit-fit').textContent = it.fit === 'fill' ? t('Fill') : t('Fit');
     refresh();
   };
-  $('edit-icon').onclick = () => { if (sel && isCustom(sel)) $('edit-icon-file').click(); };
+  // A button's icon: 23 drawn icons, no icon, an imported picture, or remove it.
+  const ICON_NAMES = ['star', 'heart', 'shield', 'sword', 'flame', 'bolt', 'target', 'arrow', 'check', 'cross', 'play', 'pause', 'gear', 'house', 'flag', 'key', 'lock', 'map', 'bag', 'book', 'chat', 'eye', 'clock'];
+  function iconSheet() {
+    if (!sel || !isCustom(sel)) return;
+    const it = itemOf(sel);
+    const grid = document.createElement('div');
+    grid.className = 'icon-grid';
+    for (const name of ICON_NAMES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.icon = name;
+      const label = t(name.charAt(0).toUpperCase() + name.slice(1));
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      if (it.icon === 'sym:' + name) b.classList.add('on');
+      b.append(iconEl('c-' + name));
+      b.addEventListener('click', () => { it.icon = 'sym:' + name; refresh(); sheetClose(); });
+      grid.append(b);
+    }
+    sheet(t('Icon'), t('Pick a drawn icon, import a picture, or keep the button plain.'), [
+      grid,
+      row(t('No icon'), '', () => { delete it.icon; refresh(); sheetClose(); }),
+      row(t('Import an image…'), '', () => { sheetClose(); $('edit-icon-file').click(); }),
+      row(t('Remove icon'), '', () => { delete it.icon; refresh(); sheetClose(); }, !it.icon),
+    ]);
+  }
+  $('edit-icon').onclick = () => { if (sel && isCustom(sel)) iconSheet(); };
   $('edit-icon-file').onchange = () => {
     const f = $('edit-icon-file').files && $('edit-icon-file').files[0];
     $('edit-icon-file').value = '';
@@ -1426,7 +1553,7 @@
   $('edit-label').oninput = () => {
     if (!sel) return;
     const it = itemOf(sel);
-    it.label = $('edit-label').value.slice(0, 12);
+    it.label = $('edit-label').value.slice(0, 16);
     place(unitEl(sel), it);
     if (isCustom(sel)) $('edit-name').textContent = it.label || typeName(it.type || 'button');
   };
@@ -1471,6 +1598,7 @@
     unitEl(id).remove();
     makeCustom(it);
     select(id);
+    glowApply();
     save();
   };
   $('edit-side').onchange = () => { if (sel && isCustom(sel)) { itemOf(sel).side = $('edit-side').value; typeChanged(); } };
@@ -1517,6 +1645,31 @@
 
   $('edit-add').onclick = () => { $('type-panel').hidden = false; typeList(); };
 
+  // A new control goes to the free place nearest the middle, on a 4 % grid, never over another
+  // control or the top bars. No free place: the middle.
+  function freeSpot(el) {
+    const r = el.getBoundingClientRect();
+    const w = Math.max(0.02, (r.width || 60) / innerWidth), h = Math.max(0.02, (r.height || 60) / innerHeight);
+    const boxes = [];
+    for (const e of document.querySelectorAll('#game [data-unit]')) {
+      if (e === el || e.classList.contains('off')) continue;
+      const b = e.getBoundingClientRect();
+      if (b.width > 0 && b.height > 0) boxes.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4]);
+    }
+    const STEP = 0.04, pad = 0.02;
+    const top = Math.max(h / 2 + pad, (BAR_TOP_MIN + 4) / innerHeight + h / 2);
+    let best = null, bestD = Infinity;
+    for (let y = top; y <= 1 - h / 2 - pad + 1e-6; y += STEP) {
+      for (let x = w / 2 + pad; x <= 1 - w / 2 - pad + 1e-6; x += STEP) {
+        const cx = x * innerWidth, cy = y * innerHeight;
+        const l = cx - r.width / 2, t = cy - r.height / 2, rr = cx + r.width / 2, bb = cy + r.height / 2;
+        if (boxes.some(([bl, bt, br, btm]) => l < br && rr > bl && t < btm && bb > bt)) continue;
+        const d = (x - 0.5) * (x - 0.5) + (y - 0.55) * (y - 0.55);
+        if (d < bestD) { bestD = d; best = { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }; }
+      }
+    }
+    return best;
+  }
   function typeList() {
     const box = $('type-list');
     box.textContent = '';
@@ -1526,13 +1679,14 @@
       b.textContent = label;
       b.onclick = () => {
         if (layout.custom.length >= 24) return;
-        // Each one a little off the last, never all in the same place.
-        const i = layout.custom.length;
-        const c = { id: `c${Date.now().toString(36)}`, type, label: type === 'button' ? 'Btn' : '', key: '', x: 0.5 + ((i % 3) - 1) * 0.07, y: 0.55 + ((i % 2) - 1) * 0.07, s: 1 };
+        const c = { id: `c${Date.now().toString(36)}`, type, label: type === 'button' ? 'Btn' : '', key: '', x: 0.5, y: 0.55, s: 1 };
         layout.custom.push(c);
-        makeCustom(c);
+        const el = makeCustom(c);
+        const pos = freeSpot(el);
+        if (pos) { c.x = pos.x; c.y = pos.y; place(el, c); }
         $('type-panel').hidden = true;
         select(c.id);
+        glowApply();
         save();
       };
       box.append(b);
@@ -1545,15 +1699,93 @@
     save();
   };
 
-  // Vibration on or off (gamepad.haptic): the button's on state says which.
+  // A sheet's slider row: its name, the slider, and its value beside it.
+  function rangeRow(label, min, max, step, value, onInput, suffix) {
+    const wrap = document.createElement('label');
+    wrap.className = 'set-row';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(min); input.max = String(max); input.step = String(step);
+    input.value = String(value);
+    input.setAttribute('aria-label', label);
+    const out = document.createElement('b');
+    const show = (v) => { out.textContent = v + (suffix || ''); };
+    show(value);
+    input.oninput = () => { show(input.value); onInput(Number(input.value)); };
+    wrap.append(name, input, out);
+    return wrap;
+  }
+  // Vibration (Edit › Vibration): on or off, strength, duration, double pulse, touchpad, Test.
   const hapticLabel = () => { $('edit-haptic').textContent = t('Vibration'); $('edit-haptic').classList.toggle('on', haptic); };
-  $('edit-haptic').onclick = () => {
-    haptic = !haptic;
+  const hapticSet = (on) => {
+    haptic = on;
     try { localStorage.setItem(HAPTIC_KEY, haptic ? '1' : '0'); } catch (_) { /* this session */ }
     hapticLabel();
-    if (haptic) tick();
   };
+  function hapticSheet() {
+    const rows = [
+      row(t('Vibration') + ': ' + t(haptic ? 'On' : 'Off'), 'primary', () => { hapticSet(!haptic); hapticSheet(); }),
+      rangeRow(t('Strength'), 0, 100, 1, hapticCfg.amp, (v) => { hapticCfg.amp = v; hapticSave(); }, ''),
+      rangeRow(t('Duration'), 8, 40, 1, hapticCfg.ms, (v) => { hapticCfg.ms = v; hapticSave(); }, ' ms'),
+      row(t('Double pulse') + ': ' + t(hapticCfg.dbl ? 'On' : 'Off'), hapticCfg.dbl ? 'primary' : '', () => { hapticCfg.dbl = !hapticCfg.dbl; hapticSave(); hapticSheet(); }),
+      row(t('Touchpad vibration') + ': ' + t(hapticCfg.pad ? 'On' : 'Off'), hapticCfg.pad ? 'primary' : '', () => { hapticCfg.pad = !hapticCfg.pad; hapticSave(); hapticSheet(); }),
+      row(t('Test'), '', () => { const was = haptic; haptic = true; buzz(false); haptic = was; }),
+    ];
+    sheet(t('Vibration'), t('The feel of every press on this device.'), rows);
+  }
+  $('edit-haptic').onclick = () => { setMenu(false); hapticSheet(); };
   hapticLabel();
+
+  // Glow (Edit › Glow): per key, uniform or off; strength, radius and how long it stays after a press.
+  const glowLabel = () => { $('edit-glow').textContent = t('Glow'); $('edit-glow').classList.toggle('on', glowCfg.mode !== 'off'); };
+  const GLOW_TONES = { a: '48, 209, 88', b: '255, 105, 97', x: '100, 210, 255', y: '255, 214, 10', lt: '255, 159, 10', rt: '255, 159, 10', lb: '191, 90, 242', rb: '191, 90, 242' };
+  function hexRgb(hex) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return '';
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(', ');
+  }
+  function glowColor(el) {
+    if (glowCfg.mode === 'uniform') return '10, 132, 255';
+    const id = el.dataset.unit || el.dataset.id || '';
+    if (GLOW_TONES[id]) return GLOW_TONES[id];
+    if (el.classList.contains('custom')) {
+      const it = itemOf(id) || {};
+      return hexRgb(it.down) || hexRgb(it.color) || '10, 132, 255';
+    }
+    return '10, 132, 255';
+  }
+  function glowApply() {
+    const b = document.body;
+    b.classList.toggle('glow', glowCfg.mode !== 'off');
+    const r = Math.max(0, Math.min(32, Number(glowCfg.radius) || 0));
+    const a = Math.max(0, Math.min(100, Number(glowCfg.amp) || 0)) / 100;
+    const hold = Math.max(0, Math.min(400, Number(glowCfg.hold) || 0));
+    b.style.setProperty('--glow-r', r + 'px');
+    b.style.setProperty('--glow-a', String(a));
+    b.style.setProperty('--glow-ms', Math.max(60, Math.min(400, hold || 160)) + 'ms');
+    for (const el of document.querySelectorAll('#game [data-unit], #game [data-id]')) {
+      el.style.setProperty('--glow-c', glowColor(el));
+    }
+  }
+  function glowSheet() {
+    const picks = [['key', t('Per key')], ['uniform', t('Uniform')], ['off', t('No glow')]];
+    const rows = picks.map(([m, label]) => row(label, glowCfg.mode === m ? 'primary' : '', () => {
+      glowCfg.mode = m;
+      glowSave();
+      glowApply();
+      glowLabel();
+      glowSheet();
+    }));
+    rows.push(rangeRow(t('Strength'), 0, 100, 1, glowCfg.amp, (v) => { glowCfg.amp = v; glowSave(); glowApply(); }, ''));
+    rows.push(rangeRow(t('Radius'), 0, 32, 1, glowCfg.radius, (v) => { glowCfg.radius = v; glowSave(); glowApply(); }, ' px'));
+    rows.push(rangeRow(t('Hold'), 0, 400, 10, glowCfg.hold, (v) => { glowCfg.hold = v; glowSave(); glowApply(); }, ' ms'));
+    sheet(t('Glow'), t('A glow on a control while it is pressed.'), rows);
+  }
+  $('edit-glow').onclick = () => { setMenu(false); glowSheet(); };
+  glowLabel();
 
   // Presets by game (gamepad.presets): this layout saved under a name, to switch back in one tap.
   const PRESETS_KEY = 'gamepad.presets';
@@ -2553,6 +2785,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) laserTo(false); });
   timerShow();
 
+  glowApply();
   render();
   TD.ready();
 })();

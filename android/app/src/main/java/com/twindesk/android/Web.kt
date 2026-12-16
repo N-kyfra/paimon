@@ -105,6 +105,24 @@ class WebHost(ctx: Context, page: String, private val core: Core, private val on
         @JavascriptInterface fun haptic() = main.post { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }.let { }
         // A light tap (a gamepad or touchpad button going down).
         @JavascriptInterface fun tick() = main.post { view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }.let { }
+        // The gamepad's own vibration (Edit › Vibration): ms 8..40, strength 1..255, once or two pulses.
+        @JavascriptInterface fun buzz(ms: Int, amp: Int, twice: Boolean) = main.post {
+            val d = ms.coerceIn(8, 40).toLong()
+            val a = amp.coerceIn(1, 255)
+            val c = view.context
+            try {
+                val vib = if (android.os.Build.VERSION.SDK_INT >= 31)
+                    c.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+                else
+                    @Suppress("DEPRECATION") (c.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)
+                if (vib != null && vib.hasVibrator()) {
+                    val effect = if (twice)
+                        android.os.VibrationEffect.createWaveform(longArrayOf(0L, d, maxOf(30L, d), d), intArrayOf(0, a, 0, a), -1)
+                    else android.os.VibrationEffect.createOneShot(d, a)
+                    vib.vibrate(effect)
+                }
+            } catch (_: Throwable) { /* no vibrator */ }
+        }.let { }
         // Something for the activity around the page (remote.html: "close", "keyboard", "keyboardOff").
         @JavascriptInterface fun event(name: String) = main.post { onEvent(name, null) }.let { }
         // The gamepad's Keys: a control's key (Remote.CONTROLS id, a KeyboardEvent.code, Mouse0..2 or "").

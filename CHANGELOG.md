@@ -9,6 +9,27 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.8
+
+### Add
+- **Android › Gamepad editor: closer to the old Paimon 1.7.4.** Six changes in the Edit screen:
+  - **Control label up to 16 characters** (was 12), in the floating settings box and the pencil's
+    Name sheet. (Plane #69)
+  - **A new control takes a free place.** The + button searches a free place nearest the middle,
+    on a 4 % grid, and never drops a control over another one or the top bars. Existing profiles
+    keep their positions and sizes. (Plane #70)
+  - **23 drawn SVG icons for a button**, plus No icon, Import an image and Remove icon. Drawn on
+    the page's 24 × 24 grid; no emoji. The Fit / Fill choice applies to both pictures and icons.
+    (Plane #71)
+  - **Fine vibration settings** (Edit › Vibration): on/off, strength 0–100 (78), duration 8–40 ms
+    (16), double pulse (on), touchpad vibration (off) and Test. Saved on the device. (Plane #72)
+  - **Press glow** (Edit › Glow): per key, uniform or no glow, strength 0–100 (88), radius 0–32 px
+    (16), hold 0–400 ms (160). Per key uses one colour per gamepad button. The existing pressed
+    colour stays. (Plane #73)
+  - **Trackpad widget gestures:** hold 600 ms = right click, two fingers = scroll, natural scrolling
+    and smoothing follow the Remote settings, two-finger tap = right click, vibration on pad clicks.
+    (Plane #74)
+
 ## 3.4.7
 
 ### Fix
