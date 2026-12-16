@@ -29,6 +29,7 @@
       <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
       <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M21 15v6h-6M3 15v6h6"/></symbol>
       <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
       <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
@@ -111,7 +112,7 @@
       <div class="hd" data-h="w" aria-label="Resize from the left" title="Resize"></div><div class="hd" data-h="e" aria-label="Resize from the right" title="Resize"></div>
       <div class="hd" data-h="sw" aria-label="Resize from the bottom left" title="Resize"></div><div class="hd" data-h="s" aria-label="Resize from the bottom" title="Resize"></div><div class="hd" data-h="se" aria-label="Resize from the bottom right" title="Resize"></div>
       <div class="hd rot" data-h="rot" aria-label="Turn the control" title="Turn"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></div>
-      <div id="pen" aria-label="Edit this control" title="Key, name, appearance"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></div>
+      <div id="pen" aria-label="Modifier ce contrôle (appui long : dupliquer)" title="Modifier · appui long : dupliquer"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></div>
       <div id="h-read"></div>
     </div>
     <button class="g shoulder trigger" id="g-lt" data-id="lt">LT</button>
@@ -144,6 +145,8 @@
   <div id="edit-top" class="game-only" hidden>
     <button id="edit-back" aria-label="Back" title="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
     <b id="edit-profile"></b>
+    <button id="edit-undo-top" aria-label="Annuler" title="Annuler"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <button id="edit-redo-top" aria-label="Rétablir" title="Rétablir"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
     <button id="edit-menu-btn" aria-label="Menu" title="Menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <button id="edit-done" aria-label="Done" title="Done"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
@@ -157,6 +160,10 @@
       <button id="edit-surface" data-i18n>Whole screen</button>
       <button id="edit-haptic">Vibration: on</button>
       <button id="edit-glow">Glow</button>
+      <button id="edit-theme">Thème</button>
+      <button id="edit-sens">Sensibilité</button>
+      <button id="edit-landscape">Paysage : oui</button>
+      <button id="edit-snap">Grille magnétique : oui</button>
       <button id="edit-export" data-i18n>Export</button>
       <button id="edit-import" data-i18n>Import</button>
     </div>
@@ -176,6 +183,7 @@
         <select id="edit-key" aria-label="Key" title="Key"></select>
         <button id="edit-vk-btn" class="eb-icon" aria-label="Virtual key code" title="Virtual key code (VK)">VK</button>
         <button id="edit-kb-btn" class="eb-icon" aria-label="Open the keyboard" title="Keyboard"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg></button>
+        <button id="edit-combo-btn" aria-label="Combinaison de touches" title="Combinaison de touches">Combinaison</button>
       </div>
       <div class="eb-row" id="eb-row2">
         <label class="eb-field" id="edit-label-row"><span>Label</span><input id="edit-label" maxlength="16" autocomplete="off" aria-label="Label" title="Label"></label>

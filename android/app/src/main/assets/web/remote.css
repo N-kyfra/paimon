@@ -163,6 +163,35 @@ body.editing #top, body.editing #note, body.editing #pad-note { display: none !i
 .preset button { height: 30px; padding: 0 10px; font-size: 13px; touch-action: manipulation; }
 #edit-del { color: #ff6961; }
 
+/* ---- thèmes de la manette (Edit › Thème) : sombre (défaut), clair, néon ---- */
+body.theme-light { color-scheme: light; --bg: #f2f2f7; --card: #ffffff; --pad: #e5e5ea; --line: #d1d1d6; --text: #1c1c1e; --muted: #6c6c70; --accent: #007aff; }
+body.theme-light .trigger { background: #dcdce2; }
+body.theme-light .knob { background: #b8b8be; }
+body.theme-light #pad { color: #8e8e93; }
+body.theme-light #map { background: rgba(242, 242, 247, 0.97); }
+body.theme-light #type-panel, body.theme-light #kb-panel, body.theme-light #preset-panel { background: rgba(242, 242, 247, 0.97); }
+body.theme-light .ct { background: rgba(255, 255, 255, 0.7); }
+body.theme-light #h-read { background: rgba(255, 255, 255, 0.85); }
+body.theme-neon { --bg: #05010d; --card: #140a26; --pad: #0d0618; --line: #3a1f7a; --text: #e6f7ff; --muted: #8f8fc7; --accent: #00e5ff; }
+body.theme-neon .trigger { background: #1a0b33; }
+body.theme-neon .knob { background: #2b1454; }
+body.theme-neon #game button { box-shadow: 0 0 10px rgba(0, 229, 255, 0.25); }
+body.theme-neon #game button.down { box-shadow: 0 0 18px rgba(0, 229, 255, 0.75); }
+
+/* ---- grille magnétique (Edit › Grille magnétique) : 4 %, ou pas de grille ---- */
+body.editing.snap #game { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1px); background-size: 4% 4%; }
+body.editing:not(.snap) #game { background-image: none; }
+body.editing .g.moving { z-index: 5; opacity: 0.85; }
+
+/* ---- annuler / rétablir dans la barre du haut, et combinaison de touches ---- */
+#edit-top #edit-undo-top, #edit-top #edit-redo-top { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; touch-action: manipulation; }
+#edit-top #edit-undo-top:disabled, #edit-top #edit-redo-top:disabled { opacity: 0.35; }
+#edit-undo-top::after, #edit-redo-top::after { content: ''; position: absolute; inset: -7px -4px; }
+#edit-bar #edit-combo-btn { padding: 0 8px; font-size: 13px; }
+.combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
+.combo-grid .combo-key { height: 34px; padding: 0 4px; font-size: 12px; border-radius: 8px; touch-action: manipulation; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-grid .combo-key.on { background: var(--accent); border-color: var(--accent); }
+
 /* ---- the canvas in Edit: a grid, handles round the chosen control ---- */
 body.editing #game { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1px); background-size: 5% 5%; }
 #handles { position: fixed; z-index: 7; pointer-events: none; border: 1.5px dashed var(--accent); border-radius: 4px; box-sizing: border-box; }

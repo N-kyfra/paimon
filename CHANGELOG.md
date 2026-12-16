@@ -9,6 +9,23 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 3.4.9
+
+### Add
+- **Android › Actions média sur les contrôles.** Le sélecteur de touche (Keys et boutons personnalisés ›
+  Média) propose Lecture / pause, Pause, Arrêt, Piste suivante, Piste précédente, Volume +, Volume − et Muet.
+- **Android › Combinaisons de touches.** Un bouton personnalisé peut envoyer 2 à 4 touches en même
+  temps (Ctrl + A, Alt + Tab, touches clavier ou boutons de manette), relâchées dans l'ordre inverse.
+  Bouton « Combinaison » dans la barre d'édition.
+- **Android › Thèmes de manette** (Edit › Thème) : Sombre, Clair et Néon, gardés avec le profil.
+- **Android › Sensibilité** (Edit › Sensibilité) : pavé tactile, stick gauche et stick droit, 25 à 200 %.
+- **Android › Mode paysage** (Edit › Paysage : oui/non). Non : la manette peut tourner librement.
+- **Android › Gestes d'édition (Plane #35).** Appui long sur un contrôle puis glisser pour le déplacer ;
+  appui long sur le crayon pour dupliquer le contrôle ; grille magnétique 4 % désactivable
+  (Edit › Grille magnétique : oui/non).
+- **Android › Annuler / Rétablir dans l'éditeur (Plane #36).** Deux boutons SVG dans la barre du haut ;
+  50 niveaux d'historique.
+
 ## 3.4.8
 
 ### Add

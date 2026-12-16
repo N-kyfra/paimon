@@ -313,6 +313,12 @@ class Remote(core: Core) : Feature(core) {
             ))
             for (f in 1..12) add("F$f" to "F$f")
             addAll(listOf("Insert" to "Insert", "Delete" to "Delete", "Home" to "Home", "End" to "End", "PageUp" to "Page Up", "PageDown" to "Page Down"))
+            // Actions média : lecture, pause, pistes, arrêt et volume.
+            addAll(listOf(
+                "MediaPlayPause" to "Lecture / pause", "MediaPause" to "Pause", "MediaStop" to "Arrêt",
+                "MediaTrackNext" to "Piste suivante", "MediaTrackPrevious" to "Piste précédente",
+                "AudioVolumeUp" to "Volume +", "AudioVolumeDown" to "Volume −", "AudioVolumeMute" to "Muet",
+            ))
         }
 
         fun keyName(code: String): String = KEYS.firstOrNull { it.first == code }?.second ?: code
@@ -372,6 +378,8 @@ class RemoteActivity : ComponentActivity() {
                 // A profile played from the library: held sideways (and locked when the Deck opened it);
                 // back in the library: any way up, a normal exit.
                 "landscape" -> { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE; backLock?.isEnabled = locked }
+                "portrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+                "free" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 "library" -> { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; backLock?.isEnabled = false }
                 // The library's Help › As a Bluetooth gamepad: the card in a dialog.
                 "btpad" -> btSheet.value = true

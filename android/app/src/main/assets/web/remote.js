@@ -46,6 +46,25 @@
   }
   const padTick = () => { if (modeNow() === 'gamepad') buzz(true); else tick(); };
 
+  // Sensibilité (Edit › Sensibilité): le pavé tactile, le stick gauche et le stick droit, en %.
+  const SENS_KEY = 'gamepad.sens';
+  const sensDefaults = { pad: 100, ls: 100, rs: 100 };
+  let sens = (() => {
+    try { const o = JSON.parse(localStorage.getItem(SENS_KEY) || 'null'); return o && typeof o === 'object' ? { ...sensDefaults, ...o } : { ...sensDefaults }; }
+    catch (_) { return { ...sensDefaults }; }
+  })();
+  const sensSave = () => { try { localStorage.setItem(SENS_KEY, JSON.stringify(sens)); } catch (_) { /* this session */ } };
+  const sensPct = (k) => Math.max(25, Math.min(200, Number(sens[k]) || 100));
+  const lsThresh = () => Math.max(0.1, Math.min(0.9, 0.4 * 100 / sensPct('ls')));
+
+  // Paysage (Edit › Paysage) et grille magnétique (Edit › Grille magnétique), gardés sur l'appareil.
+  const ORIENT_KEY = 'gamepad.landscape';
+  let landscapeOn = (() => { try { return localStorage.getItem(ORIENT_KEY) !== '0'; } catch (_) { return true; } })();
+  const SNAP_KEY = 'gamepad.snap';
+  let snapOn = (() => { try { return localStorage.getItem(SNAP_KEY) !== '0'; } catch (_) { return true; } })();
+  const snapV = (v) => (snapOn ? Math.round(v / 0.04) * 0.04 : v);
+  let orientInit = false;
+
   // The glow when a control is pressed (Edit › Glow): per key, uniform or off; strength, radius, hold.
   const GLOW_KEY = 'gamepad.glow';
   const glowDefaults = { mode: 'key', amp: 88, radius: 16, hold: 160 };
@@ -203,6 +222,7 @@
       if (m.layout && (!layoutIn || (prof && prof !== lastProfile))) { layoutIn = true; lastProfile = prof; layoutApply(m.layout); }
       if (!opts.connected && !opts.bt) { allowed = null; voiceOk = null; releaseAll(); }
       if (opts.bt || !opts.connected) canText = false; // a Bluetooth keyboard has only keys
+      if (opts.mode === 'gamepad' && !orientInit) orientApply();
     } else if (m.t === 'remote.state') {
       allowed = m.allowed === true;
       why = typeof m.why === 'string' ? m.why : '';
@@ -292,7 +312,7 @@
   let two = null; // two fingers: {x, y, t0, moved}
   // Phone pixels to the computer's: 1× when slow (fine aim), up to 2× for a quick flick. The
   // computer also scales by its display scaling, so this stays gentle.
-  const gain = (d) => opts.speed * (1 + Math.min(1, d / 30));
+  const gain = (d) => opts.speed * (sensPct('pad') / 100) * (1 + Math.min(1, d / 30));
 
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -606,6 +626,13 @@
     // gamepad control's own key, or the real gamepad's button when the computer takes one.
     const send = (down) => {
       if (custom) {
+        const it = layout.custom.find((x) => x.id === id);
+        if (it && Array.isArray(it.combo) && it.combo.length) {
+          const codes = it.combo;
+          if (down) for (const c of codes) { if (c.indexOf('pad:') === 0) padButton(c.slice(4), true); else press(c, true); }
+          else for (const c of [...codes].reverse()) { if (c.indexOf('pad:') === 0) padButton(c.slice(4), false); else press(c, false); }
+          return;
+        }
         const target = el.dataset.target || 'key';
         const code = el.dataset.key || '';
         if (target === 'pad') return padButton(code || 'a', down);
@@ -687,7 +714,7 @@
   }
   const lsMove = (x, y) => {
     if (asPad()) return padSet('lx', x, 'ly', y);
-    const T = 0.4;
+    const T = lsThresh();
     lsSet('lsUp', y < -T);
     lsSet('lsDown', y > T);
     lsSet('lsLeft', x < -T);
@@ -713,7 +740,7 @@
     rsFrame = 0;
     const len = Math.hypot(rs.x, rs.y);
     if (len < 0.12) return;
-    const k = opts.speed * 12 * len; // pixels a frame: about 720 px/s pushed all the way at speed 1
+    const k = opts.speed * (sensPct('rs') / 100) * 12 * len; // pixels a frame: about 720 px/s pushed all the way at speed 1
     move(rs.x * k, rs.y * k);
     rsFrame = requestAnimationFrame(rsStep);
   }
@@ -752,7 +779,7 @@
       return stick(el, (x, y) => {
         if (asPad()) return padSet(side === 'right' ? 'rx' : 'lx', x, side === 'right' ? 'ry' : 'ly', y);
         if (side === 'right') return rsMove(x, y); // the right stick is the pointer, as the built-in one
-        const T = 0.4;
+        const T = lsThresh();
         lsSet('lsUp', y < -T); lsSet('lsDown', y > T); lsSet('lsLeft', x < -T); lsSet('lsRight', x > T);
       });
     }
@@ -944,7 +971,36 @@
   const typeName = (kind) => (TYPES.find((x) => x[0] === kind) || [null, t('Button')])[1]; // its title when it has no label
   // A key's name as the app lists it (KeyA -> A), for what a button shows.
   const keyLabel = (code) => { const k = (opts.keys || []).find((x) => x[0] === code); return k ? k[1] : code; };
+  // Une combinaison de touches: les codes joints par +, pour ce que le bouton montre.
+  const COMBO_CODES = [
+    ['ControlLeft', 'Ctrl'], ['AltLeft', 'Alt'], ['ShiftLeft', 'Maj'], ['MetaLeft', 'Win'],
+    ['Tab', 'Tab'], ['Enter', 'Entrée'], ['Escape', 'Échap'], ['Space', 'Espace'], ['Backspace', 'Retour'],
+    ['KeyA', 'A'], ['KeyC', 'C'], ['KeyD', 'D'], ['KeyE', 'E'], ['KeyF', 'F'], ['KeyQ', 'Q'], ['KeyR', 'R'], ['KeyS', 'S'], ['KeyV', 'V'], ['KeyW', 'W'], ['KeyZ', 'Z'],
+    ['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4'], ['Digit5', '5'],
+    ['ArrowUp', '↑'], ['ArrowDown', '↓'], ['ArrowLeft', '←'], ['ArrowRight', '→'],
+    ['F1', 'F1'], ['F2', 'F2'], ['F3', 'F3'], ['F4', 'F4'], ['F5', 'F5'], ['F6', 'F6'], ['F7', 'F7'], ['F8', 'F8'], ['F9', 'F9'], ['F10', 'F10'], ['F11', 'F11'], ['F12', 'F12'],
+    ['pad:a', 'A manette'], ['pad:b', 'B manette'], ['pad:x', 'X manette'], ['pad:y', 'Y manette'],
+    ['pad:lb', 'LB'], ['pad:rb', 'RB'], ['pad:lt', 'LT'], ['pad:rt', 'RT'], ['pad:back', 'Back'], ['pad:start', 'Start'], ['pad:l3', 'L3'], ['pad:r3', 'R3'],
+  ];
+  const comboText = (arr) => (arr || []).map((c) => {
+    const hit = COMBO_CODES.find((x) => x[0] === c);
+    if (hit) return hit[1];
+    return c.indexOf('pad:') === 0 ? 'M:' + c.slice(4) : keyLabel(c);
+  }).join('+');
   let layout = { items: {}, custom: [] };
+  // Le thème de la manette (Edit › Thème): sombre, clair ou néon.
+  const themeApply = () => {
+    const th = layout.theme === 'light' || layout.theme === 'neon' ? layout.theme : 'dark';
+    document.body.classList.toggle('theme-light', th === 'light');
+    document.body.classList.toggle('theme-neon', th === 'neon');
+  };
+  const snapApply = () => {
+    document.body.classList.toggle('snap', snapOn);
+    const b = $('edit-snap');
+    if (b) b.textContent = 'Grille magnétique : ' + (snapOn ? 'oui' : 'non');
+  };
+  const orientLabel = () => { const b = $('edit-landscape'); if (b) b.textContent = 'Paysage : ' + (landscapeOn ? 'oui' : 'non'); };
+  const orientApply = () => { orientInit = true; try { TD.event(landscapeOn ? 'landscape' : 'free'); } catch (_) { /* older app */ } };
   let layoutIn = false; // the saved one is applied once (opts come again on every change)
   let editing = false;
   let sel = null; // the selected control's id
@@ -975,8 +1031,11 @@
     el.classList.toggle('off', it.hide === true);
     if (el.tagName === 'BUTTON' && !(el.id === 'dpad' || el.id === 'abxy')) {
       // What it presses, unless a title is set (the person's own, or the control's name).
-      const shown = el.classList.contains('custom') && el.dataset.key ? keyLabel(el.dataset.key) : '';
-      const txt = (typeof it.label === 'string' && it.label) || shown || el.dataset.def || '';
+      const shown = el.classList.contains('custom')
+        ? (Array.isArray(it.combo) && it.combo.length ? comboText(it.combo) : (el.dataset.key ? keyLabel(el.dataset.key) : '')) : '';
+      const base = typeof it.label === 'string' && it.label ? it.label : '';
+      const isDefault = Array.isArray(it.combo) && it.combo.length && base === 'Btn';
+      const txt = (!isDefault && base) || shown || el.dataset.def || '';
       const lab = el.querySelector('.lab');
       if (lab) lab.textContent = txt; else el.textContent = txt;
     }
@@ -1093,8 +1152,52 @@
   $('pen').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    penSheet();
+    penFired = false;
+    clearTimeout(penHold);
+    penHold = setTimeout(() => { penHold = 0; penFired = true; duplicateSel(); }, 450);
   });
+  for (const ev of ['pointerup', 'pointercancel']) $('pen').addEventListener(ev, () => {
+    clearTimeout(penHold); penHold = 0;
+    if (ev === 'pointerup' && !penFired) penSheet();
+    penFired = false;
+  });
+  // Appui long sur le crayon: une copie du contrôle choisi, un peu plus bas et à droite.
+  function duplicateSel() {
+    if (!sel) return;
+    const id = sel;
+    const newCid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+    if (isCustom(id)) {
+      if (layout.custom.length >= 24) return;
+      const src = layout.custom.find((x) => x.id === id);
+      if (!src) return;
+      const c = JSON.parse(JSON.stringify(src));
+      c.id = newCid();
+      c.x = clamp((typeof c.x === 'number' ? c.x : 0.5) + 0.04);
+      c.y = clamp((typeof c.y === 'number' ? c.y : 0.55) + 0.04);
+      layout.custom.push(c);
+      makeCustom(c);
+      select(c.id);
+      glowApply();
+      save();
+      buzz(false);
+      return;
+    }
+    if (!KEYED.includes(id)) return;
+    if (layout.custom.length >= 24) return;
+    const el = unitEl(id);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const c = { id: newCid(), type: 'button', label: UNITS[id] || '', key: padKey(id), x: clamp((r.left + r.width / 2) / window.innerWidth), y: clamp((r.top + r.height / 2) / window.innerHeight), s: 1 };
+    layout.custom.push(c);
+    makeCustom(c);
+    const pos = freeSpot(unitEl(c.id));
+    if (pos) { c.x = pos.x; c.y = pos.y; place(unitEl(c.id), c); }
+    select(c.id);
+    glowApply();
+    save();
+    buzz(false);
+  }
+  let penHold = 0, penFired = false;
 
   function makeCustom(c) {
     const type = c.type || 'button';
@@ -1129,7 +1232,7 @@
     for (const el of document.querySelectorAll('#game .custom')) el.remove();
     const items = l && typeof l.items === 'object' && l.items ? l.items : {};
     const custom = Array.isArray(l && l.custom) ? l.custom.filter((c) => c && typeof c.id === 'string').slice(0, 24) : [];
-    layout = { items: {}, custom, surface: l && l.surface === true, style: l && l.style && typeof l.style === 'object' ? l.style : null };
+    layout = { items: {}, custom, surface: l && l.surface === true, style: l && l.style && typeof l.style === 'object' ? l.style : null, theme: l && (l.theme === 'light' || l.theme === 'neon') ? l.theme : 'dark' };
     for (const id of Object.keys(UNITS)) {
       const it = typeof items[id] === 'object' && items[id] ? items[id] : {};
       // A blank profile (or a control never placed): hidden until the person places it explicitly.
@@ -1138,15 +1241,50 @@
     }
     for (const c of custom) makeCustom(c);
     surfaceApply(); // the whole screen is the touchpad when the profile says so
+    themeApply();
     glowApply();
   }
-  const save = () => { try { TD.setLayout(JSON.stringify(layout)); } catch (_) { /* older app */ } };
+  // ---- annuler / rétablir (Edit): 50 états du layout, comparés au dernier enregistré ----
+  let hist = [], histAt = -1;
+  function histButtons() {
+    const u = $('edit-undo-top'), r = $('edit-redo-top');
+    if (u) u.disabled = histAt <= 0;
+    if (r) r.disabled = histAt >= hist.length - 1;
+  }
+  function histReset() { hist = [JSON.stringify(layout)]; histAt = 0; histButtons(); }
+  function histGo(delta) {
+    const at = histAt + delta;
+    if (at < 0 || at >= hist.length) return;
+    histAt = at;
+    const snap = hist[histAt];
+    layoutIn = true;
+    layoutApply(JSON.parse(snap));
+    select(null);
+    try { TD.setLayout(snap); } catch (_) { /* older app */ }
+    histButtons();
+  }
+  $('edit-undo-top').onclick = () => histGo(-1);
+  $('edit-redo-top').onclick = () => histGo(1);
+  const save = () => {
+    let s = '';
+    try { s = JSON.stringify(layout); } catch (_) { s = ''; }
+    if (!s) return;
+    if (!hist.length) { hist = [s]; histAt = 0; }
+    else if (s !== hist[histAt]) {
+      hist = hist.slice(0, histAt + 1);
+      hist.push(s);
+      while (hist.length > 50) hist.shift();
+      histAt = hist.length - 1;
+    }
+    histButtons();
+    try { TD.setLayout(s); } catch (_) { /* older app */ }
+  };
   function surfaceApply() { document.body.classList.toggle('surface', layout.surface === true); }
 
   // ---- what a control sends (the edit bar): Keyboard, Gamepad, Media or Mouse; then its key ----
   const TARGETS = () => [['key', t('Keyboard')], ['pad', t('Gamepad')], ['media', t('Media')], ['mouse', t('Mouse')]];
   const PAD_KEYS = [['a', 'A'], ['b', 'B'], ['x', 'X'], ['y', 'Y'], ['lb', 'LB'], ['rb', 'RB'], ['lt', 'LT'], ['rt', 'RT'], ['back', 'Back'], ['start', 'Start'], ['l3', 'L3'], ['r3', 'R3'], ['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']];
-  const MEDIA_KEYS = [['MediaPlayPause', 'Play / pause'], ['MediaPause', 'Pause'], ['MediaTrackNext', 'Next'], ['MediaTrackPrevious', 'Previous'], ['AudioVolumeUp', 'Volume +'], ['AudioVolumeDown', 'Volume −'], ['AudioVolumeMute', 'Mute']];
+  const MEDIA_KEYS = [['MediaPlayPause', 'Lecture / pause'], ['MediaPause', 'Pause'], ['MediaStop', 'Arrêt'], ['MediaTrackNext', 'Piste suivante'], ['MediaTrackPrevious', 'Piste précédente'], ['AudioVolumeUp', 'Volume +'], ['AudioVolumeDown', 'Volume −'], ['AudioVolumeMute', 'Muet']];
   const MOUSE_KEYS = [['Mouse0', 'Left'], ['Mouse1', 'Right'], ['Mouse2', 'Middle'], ['wheelUp', 'Wheel up'], ['wheelDown', 'Wheel down']];
   function fillTargets() {
     const s = $('edit-target');
@@ -1406,6 +1544,7 @@
     const keyed = custom || KEYED.includes(id);
     const isKey = custom && (it.target || 'key') === 'key';
     $('edit-key-row').hidden = !keyed;
+    $('edit-combo-btn').hidden = !custom;
     $('edit-label-row').hidden = !keyed;
     if (keyed) {
       fillTargets();
@@ -1832,6 +1971,66 @@
   // The whole screen as a touchpad (per profile): a touch anywhere off the controls moves the mouse.
   const surfaceLabel = () => { $('edit-surface').classList.toggle('on', layout.surface === true); };
   $('edit-surface').onclick = () => { layout.surface = !layout.surface; surfaceApply(); surfaceLabel(); save(); };
+  // Thème de la manette (Edit › Thème) : sombre, clair ou néon.
+  function themeSheet() {
+    const cur = layout.theme === 'light' || layout.theme === 'neon' ? layout.theme : 'dark';
+    const pick = (v, label) => row(label, cur === v ? 'primary' : '', () => { layout.theme = v; themeApply(); save(); themeSheet(); });
+    sheet('Thème', 'Le thème visuel de la manette.', [pick('dark', 'Sombre'), pick('light', 'Clair'), pick('neon', 'Néon')]);
+  }
+  $('edit-theme').onclick = () => { setMenu(false); themeSheet(); };
+  // Sensibilité des sticks et du pavé (Edit › Sensibilité), en %.
+  function sensSheet() {
+    const rows = [
+      rangeRow('Pavé tactile', 25, 200, 5, sensPct('pad'), (v) => { sens.pad = v; sensSave(); }, ' %'),
+      rangeRow('Stick gauche', 25, 200, 5, sensPct('ls'), (v) => { sens.ls = v; sensSave(); }, ' %'),
+      rangeRow('Stick droit', 25, 200, 5, sensPct('rs'), (v) => { sens.rs = v; sensSave(); }, ' %'),
+    ];
+    sheet('Sensibilité', 'La vitesse du pavé tactile et des sticks.', rows);
+  }
+  $('edit-sens').onclick = () => { setMenu(false); sensSheet(); };
+  $('edit-landscape').onclick = () => {
+    landscapeOn = !landscapeOn;
+    try { localStorage.setItem(ORIENT_KEY, landscapeOn ? '1' : '0'); } catch (_) { /* this session */ }
+    orientLabel();
+    orientApply();
+  };
+  $('edit-snap').onclick = () => {
+    snapOn = !snapOn;
+    try { localStorage.setItem(SNAP_KEY, snapOn ? '1' : '0'); } catch (_) { /* this session */ }
+    snapApply();
+  };
+  // Combinaison de touches d'un bouton personnalisé : 2 à 4 codes envoyés en même temps.
+  function comboSheet() {
+    if (!sel || !isCustom(sel)) return;
+    const it = itemOf(sel);
+    const cur = Array.isArray(it.combo) ? it.combo.slice() : [];
+    const grid = document.createElement('div');
+    grid.className = 'combo-grid';
+    for (const [code, label] of COMBO_CODES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'combo-key' + (cur.includes(code) ? ' on' : '');
+      b.textContent = label;
+      b.setAttribute('aria-pressed', cur.includes(code) ? 'true' : 'false');
+      b.onclick = () => {
+        const i = cur.indexOf(code);
+        if (i >= 0) cur.splice(i, 1);
+        else if (cur.length < 4) cur.push(code);
+        b.classList.toggle('on', cur.includes(code));
+        b.setAttribute('aria-pressed', cur.includes(code) ? 'true' : 'false');
+      };
+      grid.append(b);
+    }
+    const ok = row('Enregistrer', 'primary', () => {
+      if (cur.length >= 2) it.combo = cur.slice(0, 4); else delete it.combo;
+      place(unitEl(sel), it);
+      save();
+      sheetClose();
+    });
+    const clear = row('Effacer', '', () => { delete it.combo; place(unitEl(sel), it); save(); sheetClose(); });
+    sheet('Combinaison', 'Choisis 2 à 4 touches envoyées en même temps.', [grid, ok, clear]);
+  }
+  $('edit-combo-btn').onclick = () => comboSheet();
   $('preset-name').placeholder = t('Game name');
   $('preset-close').onclick = () => presetShow(false);
   $('preset-save').onclick = () => {
@@ -2377,7 +2576,7 @@
     editEnd();
     render();
     if (typeof TD.setProfile === 'function') { try { TD.setProfile(id); } catch (_) { /* older app */ } }
-    TD.event('landscape');
+    orientApply();
   }
   function editProfile(id) {
     play(id);
@@ -2442,6 +2641,7 @@
     $('edit-top').hidden = false;
     $('edit-add').hidden = false;
     $('edit-profile').textContent = (currentProfile() || {}).name || '';
+    histReset();
   }
   function editEnd() {
     if (!editing) return;
@@ -2514,7 +2714,9 @@
     const fallback = sub ? ((sub.getAttribute('aria-label') || sub.textContent || '').trim()) : '';
     $('test-read').textContent = it.label || UNIT_TXT[id] || (own && own.type) || fallback || '';
   }, true);
-  let drag = null; // {id, el, pid, sx, sy, cx, cy, moved}
+  // ---- appui long sur un contrôle: le déplacer (grille magnétique si active) ----
+  let drag = null; // {id, el, pid, sx, sy, cx, cy, moved, ready, timer}
+  const LONG_MOVE_MS = 450;
   game.addEventListener('pointerdown', (e) => {
     if (!editing || e.target.closest('#handles')) return;
     e.stopPropagation();
@@ -2523,7 +2725,16 @@
     const el = e.target.closest('[data-unit]');
     if (!el) return select(null);
     const r = el.getBoundingClientRect();
-    drag = { id: el.dataset.unit, el, pid: e.pointerId, sx: e.clientX, sy: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, moved: false };
+    const id = el.dataset.unit;
+    if (sel !== id) select(id);
+    drag = { id, el, pid: e.pointerId, sx: e.clientX, sy: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, moved: false, ready: false, timer: 0 };
+    drag.timer = setTimeout(() => {
+      if (!drag || drag.pid !== e.pointerId) return;
+      drag.ready = true;
+      drag.timer = 0;
+      drag.el.classList.add('moving');
+      buzz(false);
+    }, LONG_MOVE_MS);
     try { game.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
   }, true);
   game.addEventListener('pointermove', (e) => {
@@ -2531,11 +2742,14 @@
     if (!editing || !drag || e.pointerId !== drag.pid) return;
     e.stopPropagation();
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    if (!drag.ready) {
+      if (Math.hypot(dx, dy) > 8) { clearTimeout(drag.timer); drag.timer = 0; }
+      return;
+    }
     drag.moved = true;
     const it = itemOf(drag.id);
-    it.x = clamp((drag.cx + dx) / window.innerWidth);
-    it.y = clamp((drag.cy + dy) / window.innerHeight);
+    it.x = clamp(snapV((drag.cx + dx) / window.innerWidth));
+    it.y = clamp(snapV((drag.cy + dy) / window.innerHeight));
     place(drag.el, it);
     redraw();
     placeNudge(); // the pad follows the control being dragged
@@ -2545,7 +2759,9 @@
     e.stopPropagation();
     const d = drag;
     drag = null;
-    if (d.moved) { save(); if (sel !== d.id) select(d.id); } else select(d.id);
+    clearTimeout(d.timer);
+    d.el.classList.remove('moving');
+    if (d.moved) save();
     placeNudge();
   };
   game.addEventListener('pointerup', dragEnd, true);
@@ -2786,6 +3002,10 @@
   timerShow();
 
   glowApply();
+  themeApply();
+  snapApply();
+  orientLabel();
+  histButtons();
   render();
   TD.ready();
 })();
